@@ -42,8 +42,10 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const insurancePlans = [
   {
@@ -220,10 +222,12 @@ export default function InsurancePage() {
                      <Alert variant="destructive">
                       <AlertCircle className="h-4 w-4" />
                       <AlertTitle>Risque Élevé Détecté</AlertTitle>
+                      <AlertDescription>
                       <div className="flex justify-between items-center">
                         <p>Infestation potentielle d'acariens sur "Clara the Cow".</p>
                         <Button size="sm">Souscrire au plan recommandé</Button>
                       </div>
+                      </AlertDescription>
                     </Alert>
                 </CardContent>
             </Card>
@@ -231,7 +235,7 @@ export default function InsurancePage() {
             <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
               {insurancePlans.map((plan) => (
                 <Card key={plan.name} className={`flex flex-col ${plan.recommended ? 'border-primary border-2 shadow-lg' : ''}`}>
-                    {plan.recommended && <Badge className="w-fit self-start -mt-3 ml-4">Recommandé</_Host>
+                    {plan.recommended && <Badge className="w-fit self-start -mt-3 ml-4">Recommandé</Badge>}
                   <CardHeader>
                     <CardTitle>{plan.name}</CardTitle>
                     <CardDescription>{plan.description}</CardDescription>

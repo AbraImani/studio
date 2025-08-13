@@ -84,7 +84,7 @@ const trackingData = [
   },
 ];
 
-const statusColors = {
+const statusColors: { [key: string]: string } = {
   'En bonne santé': 'bg-green-100 text-green-800',
   'Sous traitement': 'bg-orange-100 text-orange-800',
   'Phase de maturation': 'bg-blue-100 text-blue-800',
@@ -235,7 +235,7 @@ export default function AgriTrackingPage() {
                       <TableRow key={item.id}>
                         <TableCell className="font-medium">{item.id}</TableCell>
                         <TableCell>
-                          <Badge className={statusColors[item.status as keyof typeof statusColors]}>
+                          <Badge className={statusColors[item.status]}>
                             {item.status}
                           </Badge>
                         </TableCell>

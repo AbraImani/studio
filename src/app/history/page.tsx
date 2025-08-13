@@ -117,7 +117,7 @@ const chartData = [
   { name: 'Juil', Bessie: 3, Clara: 1 },
 ];
 
-const statusColors = {
+const statusColors: { [key: string]: string } = {
   Léger: 'bg-green-100 text-green-800',
   Modéré: 'bg-orange-100 text-orange-800',
   Critique: 'bg-red-100 text-red-800',
@@ -263,7 +263,7 @@ export default function HistoryPage() {
                                 <span className="text-muted-foreground">{item.animal}</span>
                             </div>
                             <div className='flex items-center gap-4'>
-                                <Badge className={statusColors[item.status as keyof typeof statusColors]}>
+                                <Badge className={statusColors[item.status]}>
                                 {item.status}
                                 </Badge>
                                 <span className="text-sm text-muted-foreground">{item.date}</span>
