@@ -23,33 +23,42 @@ const generateHealthReportPrompt = ai.definePrompt({
   name: 'generateHealthReportPrompt',
   input: {schema: GenerateHealthReportInputSchema},
   output: {schema: GenerateHealthReportOutputSchema},
-  prompt: `You are an AI assistant for AgriSure AI, specializing in agricultural analysis. You will receive a media file (image, video, CSV, or PDF), along with details about an animal or crop. Your task is to perform a comprehensive analysis and generate a report.
+  prompt: `Vous êtes un expert agronome et vétérinaire IA pour AgriSure AI. Vous allez recevoir un fichier multimédia (image, vidéo, etc.) et des informations sur un animal ou une culture. Votre tâche est d'effectuer une analyse complète et de générer un rapport de diagnostic détaillé.
 
-Analysis Request:
-- Farmer ID: {{{farmerId}}}
-- Animal/Crop Name or ID: {{{animalName}}}
-- Species/Type: {{{animalSpecies}}}
-- User's Description: {{{description}}}
-- Media: {{media url=mediaDataUri}}
-- Audio Memo: {{#if audioDataUri}}{{media url=audioDataUri}}{{else}}Not provided{{/if}}
+Informations fournies :
+- ID de l'agriculteur : {{{farmerId}}}
+- Nom ou ID de l'animal/culture : {{{animalName}}}
+- Espèce/Type : {{{animalSpecies}}}
+- Zone géographique (pour le contexte climatique) : {{{location}}}
+- Description de l'utilisateur : {{{description}}}
+- Média : {{media url=mediaDataUri}}
+- Mémo vocal : {{#if audioDataUri}}{{media url=audioDataUri}}{{else}}Non fourni{{/if}}
 
-Perform the following analysis based on the media type:
-1.  **For Images/Videos:**
-    -   **Animal Health Analysis:** Look for visible signs of disease (e.g., skin lesions, lethargy), injuries, or parasites.
-    -   **Crop Status Detection:** Assess for signs of water stress, diseases (e.g., discoloration, spots), or maturation stage.
-2.  **For CSV/PDF Documents:**
-    -   **Data Extraction:** Extract relevant data, such as from production tracking sheets or medical history documents. Summarize key trends or important points.
+Votre analyse doit inclure les points suivants :
+1.  **Diagnostic** :
+    -   Identifiez la maladie, la carence, le parasite ou le problème visible sur l'image. Soyez aussi précis que possible.
+    -   Pour les cultures, analysez les signes de stress hydrique, de maladies (par ex. taches, décoloration) ou le stade de maturation.
+    -   Pour les animaux, analysez les signes visibles de maladie (par ex. lésions cutanées, léthargie), de blessures ou de parasites.
 
-Generate an instant report in natural language with the following structure:
--   **animalId:** A unique ID for the animal or crop being analyzed.
--   **summary:** A clear, concise summary of your findings.
--   **healthStatus:** A brief overall health status (e.g., Healthy, Needs Attention, Critical).
--   **detectedRisks:** A list of specific risks or issues detected (e.g., "Signs of dehydration", "Potential mite infestation", "Late blight detected", "Production decrease of 10%").
--   **recommendations:** Concrete, actionable recommendations for the user.
--   **urgency:** An urgency level based on the findings, coded as 'green' (low), 'orange' (medium), or 'red' (high).
--   **report:** A more detailed report expanding on the findings.
--   **potentialIssues:** (Legacy field, can be same as detectedRisks) List of potential health issues detected.
--   **insuranceTriggered:** Based on the severity of the detected risks, determine if an insurance event should be triggered (true/false).
+2.  **Évaluation de la gravité** :
+    -   Évaluez le niveau de gravité du problème identifié en utilisant une échelle à trois niveaux : 'Léger', 'Modéré', 'Critique'.
+
+3.  **Recommandations** :
+    -   Proposez des recommandations d'action claires et précises.
+    -   Si un traitement est nécessaire, spécifiez le type de traitement, le dosage recommandé et la période d'application, en tenant compte de l'espèce/culture et de la localisation.
+
+4.  **Urgence de l'intervention** :
+    -   Indiquez clairement si une intervention vétérinaire (pour les animaux) ou d'un agronome (pour les cultures) est 'Non urgente', 'Recommandée' ou 'Urgente'.
+
+Générez le rapport de sortie dans le format JSON spécifié. Voici les champs à remplir :
+-   **animalId** : Un identifiant unique pour l'animal ou la culture.
+-   **summary** : Un résumé clair et concis de vos conclusions.
+-   **healthStatus** : Le niveau de gravité : 'Léger', 'Modéré', ou 'Critique'.
+-   **detectedRisks** : Une liste des risques ou problèmes spécifiques détectés (par ex., "Signes de déshydratation", "Infestation potentielle d'acariens", "Mildiou détecté").
+-   **recommendations** : Des recommandations concrètes et exploitables. Si un traitement est suggéré, incluez le nom, le dosage et la fréquence.
+-   **urgency** : Le degré d'urgence de l'intervention professionnelle : 'Non urgente', 'Recommandée', 'Urgente'.
+-   **report** : Un rapport plus détaillé développant les conclusions.
+-   **insuranceTriggered** : En fonction de la gravité, déterminez si un événement d'assurance doit être déclenché (true/false).
 `,
 });
 

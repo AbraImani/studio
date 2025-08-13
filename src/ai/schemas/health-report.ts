@@ -18,6 +18,7 @@ export const GenerateHealthReportInputSchema = z.object({
   farmerId: z.string().describe('The ID of the farmer uploading the media.'),
   animalName: z.string().describe("The name or ID of the animal or crop."),
   animalSpecies: z.string().describe('The species of the animal (e.g., cow, sheep) or type of crop.'),
+  location: z.string().optional().describe('The geographical location to provide climate context.'),
   description: z.string().optional().describe("A text description of the animal's condition or behavior."),
   audioDataUri: z.string().optional().describe("A voice memo with additional details, as a data URI."),
 });
@@ -25,13 +26,12 @@ export type GenerateHealthReportInput = z.infer<typeof GenerateHealthReportInput
 
 export const GenerateHealthReportOutputSchema = z.object({
   animalId: z.string().describe('A unique ID assigned to the animal/crop.'),
-  healthStatus: z.string().describe('Overall health status.'),
-  potentialIssues: z.array(z.string()).describe('List of potential health issues detected.'),
+  healthStatus: z.enum(['Léger', 'Modéré', 'Critique']).describe('Overall health status (severity level).'),
   report: z.string().describe('A detailed health report for the animal.'),
   summary: z.string().describe("A clear summary of the analysis."),
-  detectedRisks: z.array(z.string()).describe("A list of detected risks."),
-  recommendations: z.string().describe("Recommendations for action."),
-  urgency: z.enum(['green', 'orange', 'red']).describe("Urgency level (green, orange, red)."),
+  detectedRisks: z.array(z.string()).describe("A list of detected risks, diseases, or deficiencies."),
+  recommendations: z.string().describe("Specific recommendations for action, including treatment, dosage, and application period if applicable."),
+  urgency: z.enum(['Non urgente', 'Recommandée', 'Urgente']).describe("Urgency level for professional intervention."),
   insuranceTriggered: z.boolean().describe('Whether an insurance claim was automatically triggered.'),
 });
 export type GenerateHealthReportOutput = z.infer<typeof GenerateHealthReportOutputSchema>;

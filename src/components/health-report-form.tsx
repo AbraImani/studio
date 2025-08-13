@@ -54,6 +54,7 @@ export default function HealthReportForm() {
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [description, setDescription] = useState('');
   const [animalName, setAnimalName] = useState('');
+  const [location, setLocation] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -158,38 +159,36 @@ export default function HealthReportForm() {
       reader.onload = async () => {
         const mediaDataUri = reader.result as string;
         let audioDataUri: string | undefined;
-        if (audioBlob) {
-          const audioReader = new FileReader();
-          audioReader.readAsDataURL(audioBlob);
-          audioReader.onload = async () => {
-            audioDataUri = audioReader.result as string;
-            const result = await generateHealthReport({
-              mediaDataUri,
-              audioDataUri,
-              animalSpecies: 'unknown',
-              farmerId: 'farmer-123',
-              animalName: animalName,
-              description: description,
-            });
-            setReport(result);
-            toast({
-              title: 'Rapport généré',
-              description: 'L\'analyse de santé de votre animal est terminée.',
-            });
-          };
-        } else {
+
+        const processReport = async (audioUri?: string) => {
            const result = await generateHealthReport({
             mediaDataUri,
+            audioDataUri: audioUri,
             animalSpecies: 'unknown',
             farmerId: 'farmer-123',
             animalName: animalName,
             description: description,
+            location: location,
           });
           setReport(result);
           toast({
             title: 'Rapport généré',
             description: 'L\'analyse de santé de votre animal est terminée.',
           });
+        }
+
+        if (audioBlob) {
+          const audioReader = new FileReader();
+          audioReader.readAsDataURL(audioBlob);
+          audioReader.onloadend = async () => {
+            audioDataUri = audioReader.result as string;
+            await processReport(audioDataUri);
+          };
+           audioReader.onerror = (error) => {
+            throw new Error('Could not read audio file.');
+          };
+        } else {
+           await processReport();
         }
       };
       reader.onerror = (error) => {
@@ -248,13 +247,22 @@ export default function HealthReportForm() {
       y += 10;
 
       doc.setFont("times", "bold");
-      doc.text("État de santé:", 20, y);
+      doc.text("État de santé (Gravité):", 20, y);
       doc.setFont("times", "normal");
-      const isHealthy = report.healthStatus.toLowerCase().includes('healthy') || report.healthStatus.toLowerCase().includes('sain');
-      doc.setTextColor(isHealthy ? '#16a34a' : '#dc2626');
-      doc.text(report.healthStatus, 70, y);
+      const healthStatus = report.healthStatus || 'N/A';
+      const isCritical = healthStatus.toLowerCase().includes('critique');
+      doc.setTextColor(isCritical ? '#dc2626' : '#000000');
+      doc.text(healthStatus, 70, y);
       doc.setTextColor('#000000');
       y += 10;
+      
+      doc.setFont("times", "bold");
+      doc.text("Urgence d'intervention:", 20, y);
+      doc.setFont("times", "normal");
+      const urgency = report.urgency || 'N/A';
+      doc.text(urgency, 70, y);
+      y += 10;
+
 
       doc.setFont("times", "bold");
       doc.text("Assurance déclenchée:", 20, y);
@@ -288,22 +296,24 @@ export default function HealthReportForm() {
       doc.text("Risques et Problèmes Détectés", 20, y);
       y += 8;
 
-      const issues = report.detectedRisks.length > 0 ? report.detectedRisks : (report.potentialIssues.length > 0 ? report.potentialIssues : []);
+      const issues = report.detectedRisks || [];
       
       if (issues.length > 0) {
-          doc.setFontSize(12);
-          doc.setFont("times", "bold");
-          doc.setTextColor("#dc2626");
           issues.forEach(issue => {
               if (y > pageHeight - 30) {
                   doc.addPage();
                   y = 20;
               }
+              doc.setFontSize(14);
+              doc.setFont("times", "bold");
+              doc.setTextColor("#dc2626");
+              doc.setCharSpace(0.5);
               const issueLines = doc.splitTextToSize(`- ${issue}`, 170);
-              doc.text(issueLines, 25, y);
-              y += issueLines.length * 7 + 2;
+              doc.textWithLink(issue, 25, y, {}); // Simple text for now
+              y += issueLines.length * 7 + 4;
           });
           doc.setTextColor("#000000");
+          doc.setCharSpace(0);
       } else {
           doc.setFontSize(12);
           doc.setFont("times", "normal");
@@ -417,18 +427,30 @@ export default function HealthReportForm() {
     }
   };
 
-  const getUrgencyColor = (urgency: 'green' | 'orange' | 'red' | undefined) => {
+  const getUrgencyColorClass = (urgency: 'Léger' | 'Modéré' | 'Critique' | undefined) => {
     switch (urgency) {
-      case 'green':
+      case 'Léger':
         return 'bg-green-100 text-green-800 border-green-300';
-      case 'orange':
+      case 'Modéré':
         return 'bg-orange-100 text-orange-800 border-orange-300';
-      case 'red':
+      case 'Critique':
         return 'bg-red-100 text-red-800 border-red-300';
       default:
         return 'bg-gray-100 text-gray-800 border-gray-300';
     }
   };
+  
+    const getUrgencyTextColorClass = (urgency: 'Non urgente' | 'Recommandée' | 'Urgente' | undefined) => {
+    switch (urgency) {
+      case 'Urgente':
+        return 'text-red-600 font-bold';
+      case 'Recommandée':
+        return 'text-orange-600 font-bold';
+      default:
+        return 'text-green-600';
+    }
+  };
+
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
@@ -502,6 +524,15 @@ export default function HealthReportForm() {
                 placeholder="Sélectionnez ou tapez un nom"
                 inputPlaceholder="Taper un nouveau nom..."
               />
+          </div>
+           <div className="space-y-2">
+            <Label htmlFor="location">Zone géographique (pour le contexte)</Label>
+            <Input
+              id="location"
+              placeholder="Ex : Bordeaux, France"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>
@@ -581,10 +612,10 @@ export default function HealthReportForm() {
                 </div>
                 <div>
                   <Badge
-                    variant={report.urgency === 'red' ? 'destructive' : 'default'}
-                    className={cn('capitalize text-base px-4 py-1', getUrgencyColor(report.urgency))}
+                    variant={report.healthStatus === 'Critique' ? 'destructive' : 'default'}
+                    className={cn('capitalize text-base px-4 py-1', getUrgencyColorClass(report.healthStatus))}
                   >
-                    Urgence : {report.urgency}
+                   Gravité : {report.healthStatus}
                   </Badge>
                 </div>
               </div>
@@ -595,7 +626,7 @@ export default function HealthReportForm() {
                     <Image
                       src={previewUrls[0]}
                       alt="Aperçu du média analysé"
-                      layout="fill"
+                      fill
                       className="rounded-md object-cover"
                     />
                   </div>
@@ -635,6 +666,13 @@ export default function HealthReportForm() {
                 <h4 className="font-semibold text-lg mb-2">Recommandations</h4>
                 <p className="text-sm text-foreground/80 leading-relaxed">
                   {report.recommendations}
+                </p>
+              </div>
+              
+              <div>
+                <h4 className="font-semibold text-lg mb-2">Intervention Professionnelle</h4>
+                <p className={cn("text-sm", getUrgencyTextColorClass(report.urgency))}>
+                 {report.urgency}
                 </p>
               </div>
 
