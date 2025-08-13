@@ -11,7 +11,9 @@ import {
   Mic,
   Image as ImageIcon,
   X,
+  StopCircle,
 } from 'lucide-react';
+import { jsPDF } from "jspdf";
 
 import { Button } from '@/components/ui/button';
 import {
@@ -39,6 +41,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { Combobox } from './ui/combobox';
+
+const animals = [
+  { value: 'bessie', label: 'Bessie' },
+  { value: 'clara', label: 'Clara the Cow' },
+  { value: 'shaun', label: 'Shaun' },
+];
 
 export default function HealthReportForm() {
   const [files, setFiles] = useState<File[]>([]);
@@ -47,6 +56,10 @@ export default function HealthReportForm() {
   const [animalName, setAnimalName] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  
   const [report, setReport] = useState<GenerateHealthReportOutput | null>(
     null
   );
@@ -69,7 +82,7 @@ export default function HealthReportForm() {
       setPreviewUrls((prevUrls) => [...prevUrls, ...newFileUrls]);
       setReport(null);
     }
-  }, [files, toast]);
+  }, [files.length, toast]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     handleFiles(event.target.files);
@@ -77,8 +90,9 @@ export default function HealthReportForm() {
   
   const removeFile = (index: number) => {
     setFiles(files.filter((_, i) => i !== index));
+    const urlToRemove = previewUrls[index];
     setPreviewUrls(previewUrls.filter((_, i) => i !== index));
-    URL.revokeObjectURL(previewUrls[index]);
+    URL.revokeObjectURL(urlToRemove);
   };
 
   const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
@@ -153,6 +167,127 @@ export default function HealthReportForm() {
     }
   };
 
+  const handleDownloadCertificate = () => {
+    if (!report) return;
+    const doc = new jsPDF();
+
+    // Add logo
+    // Note: You might need to convert your logo to a data URI or load it differently
+    // For simplicity, we'll skip the logo here.
+    
+    // Title
+    doc.setFontSize(22);
+    doc.setFont("helvetica", "bold");
+    doc.text("Health Analysis Certificate", 105, 20, { align: "center" });
+
+    // Subtitle
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "normal");
+    doc.text("AgriSure AI", 105, 30, { align: "center" });
+    
+    doc.setLineWidth(0.5);
+    doc.line(20, 35, 190, 35);
+
+    // Report Details
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "bold");
+    doc.text("Animal ID:", 20, 50);
+    doc.setFont("helvetica", "normal");
+    doc.text(report.animalId, 60, 50);
+
+    doc.setFont("helvetica", "bold");
+    doc.text("Animal Name:", 20, 60);
+    doc.setFont("helvetica", "normal");
+    doc.text(animalName || 'N/A', 60, 60);
+
+    doc.setFont("helvetica", "bold");
+    doc.text("Health Status:", 20, 70);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(report.healthStatus.toLowerCase().includes('healthy') ? '#16a34a' : '#dc2626');
+    doc.text(report.healthStatus, 60, 70);
+    doc.setTextColor('#000000');
+    
+    doc.setFont("helvetica", "bold");
+    doc.text("Insurance Triggered:", 20, 80);
+    doc.setFont("helvetica", "normal");
+    doc.text(report.insuranceTriggered ? 'Yes' : 'No', 60, 80);
+
+    doc.line(20, 90, 190, 90);
+
+    // Potential Issues
+    doc.setFont("helvetica", "bold");
+    doc.text("Potential Issues Detected:", 20, 100);
+    doc.setFont("helvetica", "normal");
+    const issues = report.potentialIssues.length > 0 ? report.potentialIssues.join(', ') : 'None detected.';
+    const issuesLines = doc.splitTextToSize(issues, 170);
+    doc.text(issuesLines, 20, 108);
+
+    // Detailed Report
+    doc.setFont("helvetica", "bold");
+    doc.text("Detailed Report:", 20, 140);
+    doc.setFont("helvetica", "normal");
+    const reportLines = doc.splitTextToSize(report.report, 170);
+    doc.text(reportLines, 20, 148);
+
+    // Footer
+    doc.line(20, 270, 190, 270);
+    doc.setFontSize(10);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 280);
+    doc.text("This is an AI-generated report.", 190, 280, { align: "right" });
+
+    doc.save(`AgriSure-Certificate-${report.animalId}.pdf`);
+  };
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      const audioChunks: Blob[] = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        audioChunks.push(event.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        setAudioBlob(audioBlob);
+        // You can now upload or process the audioBlob
+        toast({ title: "Recording finished", description: "Audio memo saved." });
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+      toast({ title: "Recording started..." });
+
+    } catch (err) {
+      console.error("Error starting recording:", err);
+      toast({
+        title: "Recording Error",
+        description: "Could not start recording. Please check microphone permissions.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+       // Stop all media tracks
+      mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+    }
+  };
+
+  const handleMicClick = () => {
+    if (isRecording) {
+      stopRecording();
+    } else {
+      startRecording();
+    }
+  };
+
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
       <Card className="shadow-lg">
@@ -218,27 +353,13 @@ export default function HealthReportForm() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="animalName">Animal's Name or ID</Label>
-            <Select onValueChange={setAnimalName} value={animalName}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select or type an animal name" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="bessie">Bessie</SelectItem>
-                <SelectItem value="clara">Clara the Cow</SelectItem>
-                <SelectItem value="shaun">Shaun</SelectItem>
-                <Input
-                  type="text"
-                  placeholder="Or type a new name"
-                  className="mt-2"
-                  onChange={(e) => setAnimalName(e.target.value)}
-                  value={
-                    ['bessie', 'clara', 'shaun'].includes(animalName)
-                      ? ''
-                      : animalName
-                  }
-                />
-              </SelectContent>
-            </Select>
+             <Combobox
+                items={animals}
+                value={animalName}
+                onChange={setAnimalName}
+                placeholder="Select or type an animal name"
+                inputPlaceholder="Type a new name..."
+              />
           </div>
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>
@@ -252,10 +373,22 @@ export default function HealthReportForm() {
           </div>
           <div className="space-y-2">
             <Label>Voice Memo</Label>
-            <Button variant="outline" className="w-full justify-start">
-              <Mic className="mr-2 h-4 w-4" />
-              Start Recording (3 min max)
+            <Button variant="outline" className="w-full justify-start" onClick={handleMicClick}>
+              {isRecording ? (
+                 <>
+                  <StopCircle className="mr-2 h-4 w-4 text-red-500 animate-pulse" />
+                  Stop Recording
+                </>
+              ) : (
+                 <>
+                  <Mic className="mr-2 h-4 w-4" />
+                   Start Recording (3 min max)
+                </>
+              )}
             </Button>
+            {audioBlob && (
+              <audio controls src={URL.createObjectURL(audioBlob)} className="w-full mt-2" />
+            )}
           </div>
         </CardContent>
         <CardFooter className="flex-col gap-2">
@@ -375,7 +508,7 @@ export default function HealthReportForm() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button variant="outline" className="w-full">
+              <Button variant="outline" className="w-full" onClick={handleDownloadCertificate} disabled={!report}>
                 Download Certificate
               </Button>
             </CardFooter>
