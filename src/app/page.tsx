@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   Avatar,
   AvatarFallback,
@@ -22,11 +25,7 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarInset,
   SidebarTrigger,
-  SidebarMenuSub,
-  SidebarMenuSubItem,
-  SidebarMenuSubButton,
 } from '@/components/ui/sidebar';
 import {
   LifeBuoy,
@@ -39,15 +38,16 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import HealthReportForm from '@/components/health-report-form';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function DashboardPage() {
+  const pathname = usePathname();
+
   return (
     <SidebarProvider>
       <div className="min-h-screen lg:grid lg:grid-cols-[auto_1fr]">
-        <Sidebar className="hidden lg:flex lg:flex-col">
+        <Sidebar className="hidden lg:flex lg:flex-col" collapsible="icon">
           <SidebarHeader>
             <Link href="/" className="flex items-center gap-2">
               <Logo className="h-8 w-auto" />
@@ -59,38 +59,58 @@ export default function DashboardPage() {
           <SidebarContent className="p-2">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton href="/" isActive tooltip="Dashboard">
-                  <Tractor />
-                  Dashboard
-                </SidebarMenuButton>
+                <Link href="/" legacyBehavior passHref>
+                  <SidebarMenuButton asChild isActive={pathname === '/'} tooltip="Dashboard">
+                    <a>
+                      <Tractor />
+                      <span>Dashboard</span>
+                    </a>
+                  </SidebarMenuButton>
+                </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton href="/upload" tooltip="Upload & Analysis">
-                  <UploadCloud />
-                  Upload & Analysis
-                </SidebarMenuButton>
+                <Link href="/upload" legacyBehavior passHref>
+                  <SidebarMenuButton asChild isActive={pathname === '/upload'} tooltip="Upload & Analysis">
+                    <a>
+                      <UploadCloud />
+                      <span>Upload & Analysis</span>
+                    </a>
+                  </SidebarMenuButton>
+                </Link>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton href="#" tooltip="Agri-Tracking">
-                  <ShieldCheck />
-                  Agri-Tracking
-                </SidebarMenuButton>
+                 <Link href="#" legacyBehavior passHref>
+                  <SidebarMenuButton asChild tooltip="Agri-Tracking">
+                    <a>
+                      <ShieldCheck />
+                      <span>Agri-Tracking</span>
+                    </a>
+                  </SidebarMenuButton>
+                </Link>
               </SidebarMenuItem>
                <SidebarMenuItem>
-                <SidebarMenuButton href="#" tooltip="Insurance">
-                  <LifeBuoy />
-                  Insurance
-                </SidebarMenuButton>
+                 <Link href="#" legacyBehavior passHref>
+                  <SidebarMenuButton asChild tooltip="Insurance">
+                    <a>
+                      <LifeBuoy />
+                      <span>Insurance</span>
+                    </a>
+                  </SidebarMenuButton>
+                </Link>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter className="p-2">
             <SidebarMenu>
                <SidebarMenuItem>
-                <SidebarMenuButton href="/login" tooltip="Logout">
-                  <LogOut />
-                  Logout
-                </SidebarMenuButton>
+                 <Link href="/login" legacyBehavior passHref>
+                  <SidebarMenuButton asChild tooltip="Logout">
+                    <a>
+                      <LogOut />
+                      <span>Logout</span>
+                    </a>
+                  </SidebarMenuButton>
+                </Link>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarFooter>
