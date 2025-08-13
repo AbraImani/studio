@@ -36,6 +36,7 @@ import {
   User,
   Search,
   UploadCloud,
+  PanelLeft,
 } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { Input } from '@/components/ui/input';
@@ -94,6 +95,14 @@ export default function DashboardPage() {
           </SidebarContent>
           <SidebarFooter className="p-2">
             <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarTrigger asChild>
+                  <SidebarMenuButton tooltip="Collapse menu">
+                    <PanelLeft />
+                    <span>Collapse menu</span>
+                  </SidebarMenuButton>
+                </SidebarTrigger>
+              </SidebarMenuItem>
                <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Logout">
                   <Link href="/login">

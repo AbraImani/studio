@@ -28,6 +28,7 @@ import Link from 'next/link';
 import {
   LifeBuoy,
   LogOut,
+  PanelLeft,
   Search,
   Settings,
   ShieldCheck,
@@ -89,6 +90,14 @@ export default function UploadPage() {
           </SidebarContent>
           <SidebarFooter className="p-2">
             <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarTrigger asChild>
+                  <SidebarMenuButton tooltip="Collapse menu">
+                    <PanelLeft />
+                    <span>Collapse menu</span>
+                  </SidebarMenuButton>
+                </SidebarTrigger>
+              </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Logout">
                   <Link href="/login">
