@@ -116,19 +116,13 @@ export default function DashboardPage() {
         </Sidebar>
 
         <div className="flex flex-col">
-          <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6">
+          <header className="flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-6">
             <SidebarTrigger className="lg:hidden" />
-            <div className="w-full flex-1">
-               <form>
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    type="search"
-                    placeholder="Search animals..."
-                    className="w-full appearance-none bg-background pl-8 shadow-none md:w-2/3 lg:w-1/3"
-                  />
-                </div>
-              </form>
+             <div className="flex-1">
+                <Link href="/" className="flex items-center gap-2 font-headline text-xl">
+                  <Logo className="h-8 w-auto" />
+                  AgriSure AI
+                </Link>
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

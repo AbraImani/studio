@@ -8,6 +8,7 @@ import {
   HeartPulse,
   Loader2,
   UploadCloud,
+  Mic,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -21,47 +22,50 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import type { GenerateHealthReportOutput } from '@/ai/flows/generate-health-report';
 import { generateHealthReport } from '@/ai/flows/generate-health-report';
 import { Separator } from './ui/separator';
+import { Textarea } from './ui/textarea';
 
 export default function HealthReportForm() {
-  const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [species, setSpecies] = useState<string>('');
+  const [files, setFiles] = useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [description, setDescription] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [report, setReport] = useState<GenerateHealthReportOutput | null>(null);
+  const [report, setReport] = useState<GenerateHealthReportOutput | null>(
+    null
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = event.target.files?.[0];
-    if (selectedFile) {
-      setFile(selectedFile);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewUrl(reader.result as string);
-      };
-      reader.readAsDataURL(selectedFile);
+    const selectedFiles = event.target.files;
+    if (selectedFiles) {
+      const newFiles = Array.from(selectedFiles);
+      if (files.length + newFiles.length > 20) {
+        toast({
+          title: 'Maximum files exceeded',
+          description: 'You can upload a maximum of 20 images.',
+          variant: 'destructive',
+        });
+        return;
+      }
+      const newFileUrls = newFiles.map((file) => URL.createObjectURL(file));
+      setFiles((prevFiles) => [...prevFiles, ...newFiles]);
+      setPreviewUrls((prevUrls) => [...prevUrls, ...newFileUrls]);
       setReport(null);
     }
   };
 
   const handleGenerateReport = async () => {
-    if (!file || !species) {
+    if (files.length === 0 || !description) {
       toast({
         title: 'Missing Information',
-        description: 'Please upload a photo and select an animal species.',
+        description:
+          'Please upload at least one photo and provide a description.',
         variant: 'destructive',
       });
       return;
@@ -72,12 +76,13 @@ export default function HealthReportForm() {
 
     try {
       const reader = new FileReader();
-      reader.readAsDataURL(file);
+      // For simplicity, we'll use the first file for the report generation
+      reader.readAsDataURL(files[0]); 
       reader.onload = async () => {
         const mediaDataUri = reader.result as string;
         const result = await generateHealthReport({
           mediaDataUri,
-          animalSpecies: species,
+          animalSpecies: 'unknown', // The species field was removed, so we'll pass a placeholder
           farmerId: 'farmer-123', // Placeholder
         });
         setReport(result);
@@ -103,64 +108,72 @@ export default function HealthReportForm() {
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-5">
-      <Card className="lg:col-span-2 shadow-lg">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+      <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="font-headline text-2xl">
-            Upload & Analyze
-          </CardTitle>
+          <CardTitle className="font-headline text-2xl">Upload Media</CardTitle>
           <CardDescription>
-            Upload a photo or video of your animal for an AI health analysis.
+            Select photos (max 20), add a description, and record audio (max 3
+            min).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div
-            className="group relative flex h-64 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/30 bg-muted/20 text-center transition-colors hover:border-primary hover:bg-muted/40"
+            className="group relative flex h-48 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/30 bg-muted/20 p-4 text-center transition-colors hover:border-primary hover:bg-muted/40"
             onClick={() => fileInputRef.current?.click()}
           >
             <Input
               ref={fileInputRef}
               type="file"
               className="hidden"
-              accept="image/*,video/*"
+              accept="image/*"
               onChange={handleFileChange}
+              multiple
             />
-            {previewUrl ? (
-              <Image
-                src={previewUrl}
-                alt="Animal preview"
-                layout="fill"
-                objectFit="contain"
-                className="rounded-lg p-2"
-              />
+            {previewUrls.length > 0 ? (
+              <div className="flex flex-wrap gap-2 justify-center">
+                {previewUrls.map((url, index) => (
+                  <Image
+                    key={index}
+                    src={url}
+                    alt={`Animal preview ${index + 1}`}
+                    width={80}
+                    height={80}
+                    objectFit="cover"
+                    className="rounded-md"
+                  />
+                ))}
+              </div>
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground">
                 <UploadCloud className="h-10 w-10" />
-                <p className="font-semibold">Click or drag to upload</p>
-                <p className="text-xs">Supports images and videos.</p>
+                <p className="font-semibold">Click to upload or drag and drop</p>
+                <p className="text-xs">Images (max 20)</p>
               </div>
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="species">Animal Species</Label>
-            <Select onValueChange={setSpecies} value={species}>
-              <SelectTrigger id="species">
-                <SelectValue placeholder="Select species..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="cow">Cow</SelectItem>
-                <SelectItem value="sheep">Sheep</SelectItem>
-                <SelectItem value="goat">Goat</SelectItem>
-                <SelectItem value="pig">Pig</SelectItem>
-                <SelectItem value="chicken">Chicken</SelectItem>
-              </SelectContent>
-            </Select>
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              placeholder="Add any relevant details about the animal's condition or behavior."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={4}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Voice Memo</Label>
+            <Button variant="outline" className="w-full justify-start">
+              <Mic className="mr-2 h-4 w-4" />
+              Start Recording
+            </Button>
           </div>
         </CardContent>
-        <CardFooter>
+        <CardFooter className="flex-col gap-2">
           <Button
             onClick={handleGenerateReport}
-            disabled={isLoading || !file || !species}
+            disabled={isLoading || files.length === 0 || !description}
             className="w-full"
           >
             {isLoading ? (
@@ -169,13 +182,14 @@ export default function HealthReportForm() {
                 Analyzing...
               </>
             ) : (
-              'Generate Report'
+              'Analyze Animal'
             )}
           </Button>
         </CardFooter>
       </Card>
 
-      <div className="lg:col-span-3">
+      <div className="lg:sticky top-8">
+        <CardTitle className="font-headline text-2xl mb-4">Analysis Results</CardTitle>
         {isLoading && (
           <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border border-dashed bg-card p-8 text-center">
             <HeartPulse className="h-16 w-16 animate-pulse text-primary" />
@@ -192,33 +206,55 @@ export default function HealthReportForm() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                    <CardTitle className="font-headline text-2xl">
+                  <CardTitle className="font-headline text-2xl">
                     Health Analysis Report
-                    </CardTitle>
-                    <CardDescription>Animal ID: {report.animalId}</CardDescription>
+                  </CardTitle>
+                  <CardDescription>
+                    Animal ID: {report.animalId}
+                  </CardDescription>
                 </div>
                 <div>
-                     <Badge 
-                        variant={report.healthStatus.toLowerCase().includes('healthy') ? 'default' : 'destructive'}
-                        className={`capitalize text-base px-4 py-1 ${report.healthStatus.toLowerCase().includes('healthy') ? 'bg-green-100 text-green-800 border-green-300' : 'bg-red-100 text-red-800 border-red-300'}`}
-                     >
-                        {report.healthStatus}
-                    </Badge>
+                  <Badge
+                    variant={
+                      report.healthStatus.toLowerCase().includes('healthy')
+                        ? 'default'
+                        : 'destructive'
+                    }
+                    className={`capitalize text-base px-4 py-1 ${
+                      report.healthStatus.toLowerCase().includes('healthy')
+                        ? 'bg-green-100 text-green-800 border-green-300'
+                        : 'bg-red-100 text-red-800 border-red-300'
+                    }`}
+                  >
+                    {report.healthStatus}
+                  </Badge>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
               <Separator />
-                <div>
-                    <h4 className="font-semibold text-lg mb-2">Potential Issues</h4>
-                    <div className="flex flex-wrap gap-2">
-                        {report.potentialIssues.length > 0 ? report.potentialIssues.map((issue, index) => (
-                            <Badge key={index} variant="secondary" className="text-sm">{issue}</Badge>
-                        )) : (
-                            <p className="text-sm text-muted-foreground">No potential issues detected.</p>
-                        )}
-                    </div>
+              <div>
+                <h4 className="font-semibold text-lg mb-2">
+                  Potential Issues
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {report.potentialIssues.length > 0 ? (
+                    report.potentialIssues.map((issue, index) => (
+                      <Badge
+                        key={index}
+                        variant="secondary"
+                        className="text-sm"
+                      >
+                        {issue}
+                      </Badge>
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No potential issues detected.
+                    </p>
+                  )}
                 </div>
+              </div>
 
               <div>
                 <h4 className="font-semibold text-lg mb-2">Detailed Report</h4>
@@ -227,39 +263,41 @@ export default function HealthReportForm() {
                 </p>
               </div>
               <Separator />
-               <div>
-                 <h4 className="font-semibold text-lg mb-2">Insurance Status</h4>
-                <Alert variant={report.insuranceTriggered ? 'destructive' : 'default'}>
-                    {report.insuranceTriggered ? (
-                        <AlertCircle className="h-4 w-4" />
-                    ) : (
-                        <CheckCircle2 className="h-4 w-4 text-green-600" />
-                    )}
-                    <AlertTitle>
-                        {report.insuranceTriggered ? 'Insurance Claim Triggered' : 'No Claim Triggered'}
-                    </AlertTitle>
-                    <AlertDescription>
-                        {report.insuranceTriggered 
-                        ? 'An insurance claim has been automatically initiated based on the health analysis. You will be contacted shortly.'
-                        : 'The animal\'s condition does not meet the criteria for an automatic insurance claim.'}
-                    </AlertDescription>
+              <div>
+                <h4 className="font-semibold text-lg mb-2">Insurance Status</h4>
+                <Alert
+                  variant={report.insuranceTriggered ? 'destructive' : 'default'}
+                >
+                  {report.insuranceTriggered ? (
+                    <AlertCircle className="h-4 w-4" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  )}
+                  <AlertTitle>
+                    {report.insuranceTriggered
+                      ? 'Insurance Claim Triggered'
+                      : 'No Claim Triggered'}
+                  </AlertTitle>
+                  <AlertDescription>
+                    {report.insuranceTriggered
+                      ? 'An insurance claim has been automatically initiated based on the health analysis. You will be contacted shortly.'
+                      : "The animal's condition does not meet the criteria for an automatic insurance claim."}
+                  </AlertDescription>
                 </Alert>
-               </div>
+              </div>
             </CardContent>
-             <CardFooter>
-                <Button variant="outline" className="w-full">Download Certificate</Button>
+            <CardFooter>
+              <Button variant="outline" className="w-full">
+                Download Certificate
+              </Button>
             </CardFooter>
           </Card>
         )}
         {!isLoading && !report && (
-             <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border border-dashed bg-card p-8 text-center">
-                <HeartPulse className="h-16 w-16 text-muted-foreground/50" />
-                <h3 className="mt-4 font-headline text-2xl text-muted-foreground">
-                    Your Report Will Appear Here
-                </h3>
-                <p className="text-muted-foreground">
-                    Upload an image and generate a report to see the results.
-                </p>
+          <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border border-dashed bg-card p-8 text-center">
+            <h3 className="text-lg font-medium text-muted-foreground">
+             Upload media to see the AI analysis here.
+            </h3>
           </div>
         )}
       </div>
