@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import {
   AlertCircle,
@@ -9,6 +9,8 @@ import {
   Loader2,
   UploadCloud,
   Mic,
+  Image as ImageIcon,
+  X,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -29,11 +31,21 @@ import type { GenerateHealthReportOutput } from '@/ai/flows/generate-health-repo
 import { generateHealthReport } from '@/ai/flows/generate-health-report';
 import { Separator } from './ui/separator';
 import { Textarea } from './ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 export default function HealthReportForm() {
   const [files, setFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [description, setDescription] = useState('');
+  const [animalName, setAnimalName] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [report, setReport] = useState<GenerateHealthReportOutput | null>(
     null
@@ -41,8 +53,7 @@ export default function HealthReportForm() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = event.target.files;
+  const handleFiles = useCallback((selectedFiles: FileList | null) => {
     if (selectedFiles) {
       const newFiles = Array.from(selectedFiles);
       if (files.length + newFiles.length > 20) {
@@ -58,6 +69,41 @@ export default function HealthReportForm() {
       setPreviewUrls((prevUrls) => [...prevUrls, ...newFileUrls]);
       setReport(null);
     }
+  }, [files, toast]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    handleFiles(event.target.files);
+  };
+  
+  const removeFile = (index: number) => {
+    setFiles(files.filter((_, i) => i !== index));
+    setPreviewUrls(previewUrls.filter((_, i) => i !== index));
+    URL.revokeObjectURL(previewUrls[index]);
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    handleFiles(e.dataTransfer.files);
   };
 
   const handleGenerateReport = async () => {
@@ -77,7 +123,7 @@ export default function HealthReportForm() {
     try {
       const reader = new FileReader();
       // For simplicity, we'll use the first file for the report generation
-      reader.readAsDataURL(files[0]); 
+      reader.readAsDataURL(files[0]);
       reader.onload = async () => {
         const mediaDataUri = reader.result as string;
         const result = await generateHealthReport({
@@ -111,16 +157,23 @@ export default function HealthReportForm() {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="font-headline text-2xl">Upload Media</CardTitle>
+          <CardTitle className="font-headline text-2xl">Upload & Analysis</CardTitle>
           <CardDescription>
-            Select photos (max 20), add a description, and record audio (max 3
-            min).
+            Upload media, add details, and get an AI-powered health report for
+            your animal.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div
-            className="group relative flex h-48 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/30 bg-muted/20 p-4 text-center transition-colors hover:border-primary hover:bg-muted/40"
+            className={cn(
+              'group relative flex h-48 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/30 bg-muted/20 p-4 text-center transition-colors hover:border-primary hover:bg-muted/40',
+              isDragging && 'border-primary bg-muted/40'
+            )}
             onClick={() => fileInputRef.current?.click()}
+            onDragEnter={handleDragEnter}
+            onDragLeave={handleDragLeave}
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}
           >
             <Input
               ref={fileInputRef}
@@ -130,20 +183,31 @@ export default function HealthReportForm() {
               onChange={handleFileChange}
               multiple
             />
-            {previewUrls.length > 0 ? (
-              <div className="flex flex-wrap gap-2 justify-center">
-                {previewUrls.map((url, index) => (
-                  <Image
-                    key={index}
-                    src={url}
-                    alt={`Animal preview ${index + 1}`}
-                    width={80}
-                    height={80}
-                    objectFit="cover"
-                    className="rounded-md"
-                  />
+             {previewUrls.length > 0 ? (
+               <div className="flex flex-wrap gap-2 justify-center">
+                 {previewUrls.map((url, index) => (
+                  <div key={index} className="relative">
+                    <Image
+                      src={url}
+                      alt={`Animal preview ${index + 1}`}
+                      width={80}
+                      height={80}
+                      className="rounded-md object-cover aspect-square"
+                    />
+                     <Button
+                        variant="destructive"
+                        size="icon"
+                        className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeFile(index);
+                        }}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                  </div>
                 ))}
-              </div>
+               </div>
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground">
                 <UploadCloud className="h-10 w-10" />
@@ -151,6 +215,30 @@ export default function HealthReportForm() {
                 <p className="text-xs">Images (max 20)</p>
               </div>
             )}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="animalName">Animal's Name or ID</Label>
+            <Select onValueChange={setAnimalName} value={animalName}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select or type an animal name" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="bessie">Bessie</SelectItem>
+                <SelectItem value="clara">Clara the Cow</SelectItem>
+                <SelectItem value="shaun">Shaun</SelectItem>
+                <Input
+                  type="text"
+                  placeholder="Or type a new name"
+                  className="mt-2"
+                  onChange={(e) => setAnimalName(e.target.value)}
+                  value={
+                    ['bessie', 'clara', 'shaun'].includes(animalName)
+                      ? ''
+                      : animalName
+                  }
+                />
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>
@@ -166,7 +254,7 @@ export default function HealthReportForm() {
             <Label>Voice Memo</Label>
             <Button variant="outline" className="w-full justify-start">
               <Mic className="mr-2 h-4 w-4" />
-              Start Recording
+              Start Recording (3 min max)
             </Button>
           </div>
         </CardContent>
@@ -295,8 +383,9 @@ export default function HealthReportForm() {
         )}
         {!isLoading && !report && (
           <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border border-dashed bg-card p-8 text-center">
-            <h3 className="text-lg font-medium text-muted-foreground">
-             Upload media to see the AI analysis here.
+             <ImageIcon className="h-16 w-16 text-muted-foreground/50" />
+            <h3 className="mt-4 text-lg font-medium text-muted-foreground">
+             Upload media and add details to see the AI analysis here.
             </h3>
           </div>
         )}
