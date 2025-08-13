@@ -34,12 +34,11 @@ import {
   ShieldCheck,
   Tractor,
   User,
-  Search,
+  History,
   UploadCloud,
   PanelLeft,
 } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function DashboardPage() {
@@ -75,17 +74,25 @@ export default function DashboardPage() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+               <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname === '/history'} tooltip="History">
+                   <Link href="/history">
+                    <History />
+                    <span>History</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Agri-Tracking">
-                  <Link href="#">
+                <SidebarMenuButton asChild isActive={pathname === '/agri-tracking'} tooltip="Agri-Tracking">
+                  <Link href="/agri-tracking">
                     <ShieldCheck />
                     <span>Agri-Tracking</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
                <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Insurance">
-                  <Link href="#">
+                <SidebarMenuButton asChild isActive={pathname === '/insurance'} tooltip="Insurance">
+                  <Link href="/insurance">
                     <LifeBuoy />
                     <span>Insurance</span>
                   </Link>
@@ -121,7 +128,7 @@ export default function DashboardPage() {
              <div className="flex-1">
                 <Link href="/" className="flex items-center gap-2 font-headline text-xl">
                   <Logo className="h-8 w-auto" />
-                  AgriSure AI
+                  <span className="hidden sm:inline">AgriSure AI</span>
                 </Link>
             </div>
             <DropdownMenu>

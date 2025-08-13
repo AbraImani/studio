@@ -19,16 +19,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Logo } from '@/components/logo';
 import Link from 'next/link';
 import {
+  History,
   LifeBuoy,
   LogOut,
   PanelLeft,
-  Search,
   Settings,
   ShieldCheck,
   Tractor,
@@ -69,17 +68,25 @@ export default function UploadPage() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+               <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname === '/history'} tooltip="History">
+                   <Link href="/history">
+                    <History />
+                    <span>History</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Agri-Tracking">
-                  <Link href="#">
+                <SidebarMenuButton asChild isActive={pathname === '/agri-tracking'} tooltip="Agri-Tracking">
+                  <Link href="/agri-tracking">
                     <ShieldCheck />
                     <span>Agri-Tracking</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Insurance">
-                  <Link href="#">
+                <SidebarMenuButton asChild isActive={pathname === '/insurance'} tooltip="Insurance">
+                  <Link href="/insurance">
                     <LifeBuoy />
                     <span>Insurance</span>
                   </Link>
@@ -115,7 +122,7 @@ export default function UploadPage() {
             <div className="flex-1">
                 <Link href="/" className="flex items-center gap-2 font-headline text-xl">
                   <Logo className="h-8 w-auto" />
-                  AgriSure AI
+                  <span className="hidden sm:inline">AgriSure AI</span>
                 </Link>
             </div>
             <DropdownMenu>
