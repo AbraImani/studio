@@ -121,11 +121,28 @@ export default function HealthReportForm() {
   };
 
   const handleGenerateReport = async () => {
-    if (files.length === 0 || !description) {
-      toast({
-        title: 'Missing Information',
+    if (files.length === 0) {
+       toast({
+        title: 'Fichier manquant',
         description:
-          'Please upload at least one photo and provide a description.',
+          'Veuillez télécharger au moins un fichier multimédia.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (!description && !audioBlob) {
+      toast({
+        title: 'Information manquante',
+        description:
+          'Veuillez fournir une description ou un mémo vocal.',
+        variant: 'destructive',
+      });
+      return;
+    }
+     if (!animalName) {
+      toast({
+        title: 'Nom de l\'animal manquant',
+        description: 'Veuillez sélectionner ou saisir un nom d\'animal.',
         variant: 'destructive',
       });
       return;
@@ -140,15 +157,18 @@ export default function HealthReportForm() {
       reader.readAsDataURL(files[0]);
       reader.onload = async () => {
         const mediaDataUri = reader.result as string;
+        // TODO: Handle audio transcription if audioBlob exists
         const result = await generateHealthReport({
           mediaDataUri,
           animalSpecies: 'unknown', // The species field was removed, so we'll pass a placeholder
           farmerId: 'farmer-123', // Placeholder
+          animalName: animalName,
+          description: description,
         });
         setReport(result);
         toast({
-          title: 'Report Generated',
-          description: 'The health analysis for your animal is complete.',
+          title: 'Rapport généré',
+          description: 'L\'analyse de santé de votre animal est terminée.',
         });
       };
       reader.onerror = (error) => {
@@ -157,9 +177,9 @@ export default function HealthReportForm() {
     } catch (error) {
       console.error(error);
       toast({
-        title: 'Analysis Failed',
+        title: 'L\'analyse a échoué',
         description:
-          'There was an error generating the health report. Please try again.',
+          'Une erreur s\'est produite lors de la génération du rapport de santé. Veuillez réessayer.',
         variant: 'destructive',
       });
     } finally {
@@ -178,7 +198,7 @@ export default function HealthReportForm() {
     // Title
     doc.setFontSize(22);
     doc.setFont("helvetica", "bold");
-    doc.text("Health Analysis Certificate", 105, 20, { align: "center" });
+    doc.text("Certificat d'analyse de santé", 105, 20, { align: "center" });
 
     // Subtitle
     doc.setFontSize(14);
@@ -191,40 +211,40 @@ export default function HealthReportForm() {
     // Report Details
     doc.setFontSize(12);
     doc.setFont("helvetica", "bold");
-    doc.text("Animal ID:", 20, 50);
+    doc.text("ID de l'animal:", 20, 50);
     doc.setFont("helvetica", "normal");
     doc.text(report.animalId, 60, 50);
 
     doc.setFont("helvetica", "bold");
-    doc.text("Animal Name:", 20, 60);
+    doc.text("Nom de l'animal:", 20, 60);
     doc.setFont("helvetica", "normal");
     doc.text(animalName || 'N/A', 60, 60);
 
     doc.setFont("helvetica", "bold");
-    doc.text("Health Status:", 20, 70);
+    doc.text("État de santé:", 20, 70);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(report.healthStatus.toLowerCase().includes('healthy') ? '#16a34a' : '#dc2626');
     doc.text(report.healthStatus, 60, 70);
     doc.setTextColor('#000000');
     
     doc.setFont("helvetica", "bold");
-    doc.text("Insurance Triggered:", 20, 80);
+    doc.text("Assurance déclenchée:", 20, 80);
     doc.setFont("helvetica", "normal");
-    doc.text(report.insuranceTriggered ? 'Yes' : 'No', 60, 80);
+    doc.text(report.insuranceTriggered ? 'Oui' : 'Non', 60, 80);
 
     doc.line(20, 90, 190, 90);
 
     // Potential Issues
     doc.setFont("helvetica", "bold");
-    doc.text("Potential Issues Detected:", 20, 100);
+    doc.text("Problèmes potentiels détectés:", 20, 100);
     doc.setFont("helvetica", "normal");
-    const issues = report.potentialIssues.length > 0 ? report.potentialIssues.join(', ') : 'None detected.';
+    const issues = report.potentialIssues.length > 0 ? report.potentialIssues.join(', ') : 'Aucun détecté.';
     const issuesLines = doc.splitTextToSize(issues, 170);
     doc.text(issuesLines, 20, 108);
 
     // Detailed Report
     doc.setFont("helvetica", "bold");
-    doc.text("Detailed Report:", 20, 140);
+    doc.text("Rapport détaillé:", 20, 140);
     doc.setFont("helvetica", "normal");
     const reportLines = doc.splitTextToSize(report.report, 170);
     doc.text(reportLines, 20, 148);
@@ -232,10 +252,10 @@ export default function HealthReportForm() {
     // Footer
     doc.line(20, 270, 190, 270);
     doc.setFontSize(10);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 280);
-    doc.text("This is an AI-generated report.", 190, 280, { align: "right" });
+    doc.text(`Généré le: ${new Date().toLocaleDateString()}`, 20, 280);
+    doc.text("Ceci est un rapport généré par l'IA.", 190, 280, { align: "right" });
 
-    doc.save(`AgriSure-Certificate-${report.animalId}.pdf`);
+    doc.save(`AgriSure-Certificat-${report.animalId}.pdf`);
   };
 
   const startRecording = async () => {
@@ -253,18 +273,18 @@ export default function HealthReportForm() {
         const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
         setAudioBlob(audioBlob);
         // You can now upload or process the audioBlob
-        toast({ title: "Recording finished", description: "Audio memo saved." });
+        toast({ title: "Enregistrement terminé", description: "Le mémo audio a été enregistré." });
       };
 
       mediaRecorder.start();
       setIsRecording(true);
-      toast({ title: "Recording started..." });
+      toast({ title: "Enregistrement en cours..." });
 
     } catch (err) {
-      console.error("Error starting recording:", err);
+      console.error("Erreur au démarrage de l'enregistrement:", err);
       toast({
-        title: "Recording Error",
-        description: "Could not start recording. Please check microphone permissions.",
+        title: "Erreur d'enregistrement",
+        description: "Impossible de démarrer l'enregistrement. Veuillez vérifier les autorisations du microphone.",
         variant: "destructive",
       });
     }
@@ -287,15 +307,27 @@ export default function HealthReportForm() {
     }
   };
 
+  const getUrgencyColor = (urgency: 'green' | 'orange' | 'red' | undefined) => {
+    switch (urgency) {
+      case 'green':
+        return 'bg-green-100 text-green-800 border-green-300';
+      case 'orange':
+        return 'bg-orange-100 text-orange-800 border-orange-300';
+      case 'red':
+        return 'bg-red-100 text-red-800 border-red-300';
+      default:
+        return 'bg-gray-100 text-gray-800 border-gray-300';
+    }
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
       <Card className="shadow-lg">
         <CardHeader>
-          <CardTitle className="font-headline text-2xl">Upload & Analysis</CardTitle>
+          <CardTitle className="font-headline text-2xl">Téléversement & Analyse</CardTitle>
           <CardDescription>
-            Upload media, add details, and get an AI-powered health report for
-            your animal.
+            Téléversez des médias, ajoutez des détails et obtenez un rapport de santé pour
+            votre animal ou votre culture, généré par l'IA.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -314,7 +346,7 @@ export default function HealthReportForm() {
               ref={fileInputRef}
               type="file"
               className="hidden"
-              accept="image/*"
+              accept="image/*,video/*,.pdf,.csv"
               onChange={handleFileChange}
               multiple
             />
@@ -324,7 +356,7 @@ export default function HealthReportForm() {
                   <div key={index} className="relative">
                     <Image
                       src={url}
-                      alt={`Animal preview ${index + 1}`}
+                      alt={`Aperçu ${index + 1}`}
                       width={80}
                       height={80}
                       className="rounded-md object-cover aspect-square"
@@ -346,43 +378,46 @@ export default function HealthReportForm() {
             ) : (
               <div className="flex flex-col items-center gap-2 text-muted-foreground">
                 <UploadCloud className="h-10 w-10" />
-                <p className="font-semibold">Click to upload or drag and drop</p>
-                <p className="text-xs">Images (max 20)</p>
+                <p className="font-semibold">Cliquez pour téléverser ou glissez-déposez</p>
+                <p className="text-xs">Images, Vidéos, PDF, CSV (max 20)</p>
               </div>
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="animalName">Animal's Name or ID</Label>
+            <Label htmlFor="animalName">Nom ou ID de l'animal/culture <span className="text-red-500">*</span></Label>
              <Combobox
                 items={animals}
                 value={animalName}
                 onChange={setAnimalName}
-                placeholder="Select or type an animal name"
-                inputPlaceholder="Type a new name..."
+                placeholder="Sélectionnez ou tapez un nom"
+                inputPlaceholder="Taper un nouveau nom..."
               />
           </div>
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
-              placeholder="Add any relevant details about the animal's condition or behavior."
+              placeholder="Ajoutez des détails pertinents sur l'état ou le comportement."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
             />
           </div>
           <div className="space-y-2">
-            <Label>Voice Memo</Label>
+            <Label>Mémo Vocal</Label>
+             <div className='text-center text-sm text-muted-foreground pb-2'>
+              Ajouter une description OU un mémo vocal.
+            </div>
             <Button variant="outline" className="w-full justify-start" onClick={handleMicClick}>
               {isRecording ? (
                  <>
                   <StopCircle className="mr-2 h-4 w-4 text-red-500 animate-pulse" />
-                  Stop Recording
+                  Arrêter l'enregistrement
                 </>
               ) : (
                  <>
                   <Mic className="mr-2 h-4 w-4" />
-                   Start Recording (3 min max)
+                   Commencer l'enregistrement (3 min max)
                 </>
               )}
             </Button>
@@ -394,98 +429,98 @@ export default function HealthReportForm() {
         <CardFooter className="flex-col gap-2">
           <Button
             onClick={handleGenerateReport}
-            disabled={isLoading || files.length === 0 || !description}
+            disabled={isLoading || files.length === 0 || (!description && !audioBlob) || !animalName}
             className="w-full"
           >
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Analyzing...
+                Analyse en cours...
               </>
             ) : (
-              'Analyze Animal'
+              'Analyser'
             )}
           </Button>
         </CardFooter>
       </Card>
 
       <div className="lg:sticky top-8">
-        <CardTitle className="font-headline text-2xl mb-4">Analysis Results</CardTitle>
+        <CardTitle className="font-headline text-2xl mb-4">Résultats de l'analyse</CardTitle>
         {isLoading && (
           <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border border-dashed bg-card p-8 text-center">
             <HeartPulse className="h-16 w-16 animate-pulse text-primary" />
             <h3 className="mt-4 font-headline text-2xl">
-              Analyzing Health Data
+              Analyse des données de santé
             </h3>
             <p className="text-muted-foreground">
-              Our AI is currently examining the media. This may take a moment.
+              Notre IA examine actuellement les médias. Cela peut prendre un moment.
             </p>
           </div>
         )}
         {report && (
           <Card className="shadow-lg animate-in fade-in-50">
             <CardHeader>
-              <div className="flex items-center justify-between">
+               <div className="flex items-start justify-between">
                 <div>
                   <CardTitle className="font-headline text-2xl">
-                    Health Analysis Report
+                    Rapport d'analyse
                   </CardTitle>
                   <CardDescription>
-                    Animal ID: {report.animalId}
+                    ID : {report.animalId}
                   </CardDescription>
                 </div>
                 <div>
                   <Badge
-                    variant={
-                      report.healthStatus.toLowerCase().includes('healthy')
-                        ? 'default'
-                        : 'destructive'
-                    }
-                    className={`capitalize text-base px-4 py-1 ${
-                      report.healthStatus.toLowerCase().includes('healthy')
-                        ? 'bg-green-100 text-green-800 border-green-300'
-                        : 'bg-red-100 text-red-800 border-red-300'
-                    }`}
+                    variant={report.urgency === 'red' ? 'destructive' : 'default'}
+                    className={cn('capitalize text-base px-4 py-1', getUrgencyColor(report.urgency))}
                   >
-                    {report.healthStatus}
+                    Urgence : {report.urgency}
                   </Badge>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
               <Separator />
+               <div>
+                <h4 className="font-semibold text-lg mb-2">Résumé</h4>
+                <p className="text-sm text-foreground/80 leading-relaxed">
+                  {report.summary}
+                </p>
+              </div>
+
               <div>
                 <h4 className="font-semibold text-lg mb-2">
-                  Potential Issues
+                  Risques Détectés
                 </h4>
                 <div className="flex flex-wrap gap-2">
-                  {report.potentialIssues.length > 0 ? (
-                    report.potentialIssues.map((issue, index) => (
+                  {report.detectedRisks.length > 0 ? (
+                    report.detectedRisks.map((risk, index) => (
                       <Badge
                         key={index}
                         variant="secondary"
                         className="text-sm"
                       >
-                        {issue}
+                        {risk}
                       </Badge>
                     ))
                   ) : (
                     <p className="text-sm text-muted-foreground">
-                      No potential issues detected.
+                      Aucun risque détecté.
                     </p>
                   )}
                 </div>
               </div>
 
-              <div>
-                <h4 className="font-semibold text-lg mb-2">Detailed Report</h4>
+               <div>
+                <h4 className="font-semibold text-lg mb-2">Recommandations</h4>
                 <p className="text-sm text-foreground/80 leading-relaxed">
-                  {report.report}
+                  {report.recommendations}
                 </p>
               </div>
+
               <Separator />
               <div>
-                <h4 className="font-semibold text-lg mb-2">Insurance Status</h4>
+                <h4 className="font-semibold text-lg mb-2">Statut de l'assurance</h4>
                 <Alert
                   variant={report.insuranceTriggered ? 'destructive' : 'default'}
                 >
@@ -496,20 +531,20 @@ export default function HealthReportForm() {
                   )}
                   <AlertTitle>
                     {report.insuranceTriggered
-                      ? 'Insurance Claim Triggered'
-                      : 'No Claim Triggered'}
+                      ? 'Demande d\'assurance déclenchée'
+                      : 'Aucune demande déclenchée'}
                   </AlertTitle>
                   <AlertDescription>
                     {report.insuranceTriggered
-                      ? 'An insurance claim has been automatically initiated based on the health analysis. You will be contacted shortly.'
-                      : "The animal's condition does not meet the criteria for an automatic insurance claim."}
+                      ? 'Une demande d\'assurance a été automatiquement initiée sur la base de l\'analyse de santé. Vous serez contacté sous peu.'
+                      : 'La condition ne remplit pas les critères pour une demande d\'assurance automatique.'}
                   </AlertDescription>
                 </Alert>
               </div>
             </CardContent>
             <CardFooter>
               <Button variant="outline" className="w-full" onClick={handleDownloadCertificate} disabled={!report}>
-                Download Certificate
+                Télécharger le certificat
               </Button>
             </CardFooter>
           </Card>
@@ -518,7 +553,7 @@ export default function HealthReportForm() {
           <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border border-dashed bg-card p-8 text-center">
              <ImageIcon className="h-16 w-16 text-muted-foreground/50" />
             <h3 className="mt-4 text-lg font-medium text-muted-foreground">
-             Upload media and add details to see the AI analysis here.
+             Téléversez des médias et ajoutez des détails pour voir l'analyse de l'IA ici.
             </h3>
           </div>
         )}
