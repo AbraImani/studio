@@ -36,10 +36,12 @@ import {
   Tractor,
   User,
   Search,
+  UploadCloud,
 } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import HealthReportForm from '@/components/health-report-form';
 import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function DashboardPage() {
   return (
@@ -57,9 +59,15 @@ export default function DashboardPage() {
           <SidebarContent className="p-2">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton href="#" isActive tooltip="Dashboard">
+                <SidebarMenuButton href="/" isActive tooltip="Dashboard">
                   <Tractor />
                   Dashboard
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton href="/upload" tooltip="Upload & Analysis">
+                  <UploadCloud />
+                  Upload & Analysis
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
@@ -135,7 +143,14 @@ export default function DashboardPage() {
             </DropdownMenu>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
-            <HealthReportForm />
+             <Card>
+                <CardHeader>
+                    <CardTitle>Welcome to AgriSure AI</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p>Select an option from the sidebar to get started.</p>
+                </CardContent>
+            </Card>
           </main>
         </div>
       </div>
