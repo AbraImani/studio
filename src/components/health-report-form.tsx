@@ -209,144 +209,164 @@ export default function HealthReportForm() {
   };
 
   const handleDownloadCertificate = () => {
-    if (!report) return;
+    if (!report || !previewUrls[0]) return;
     const doc = new jsPDF();
     const pageHeight = doc.internal.pageSize.height;
     let y = 20;
 
-    // Set font
-    doc.setFont("times", "normal");
-    
-    // Title
-    doc.setFontSize(24);
-    doc.setFont("times", "bold");
-    doc.text("Certificat d'Analyse de Santé", 105, y, { align: "center" });
-    y += 10;
+    const addImageToPdf = (imgData: string) => {
+      // Set font
+      doc.setFont("times", "normal");
+      
+      // Title
+      doc.setFontSize(24);
+      doc.setFont("times", "bold");
+      doc.text("Certificat d'Analyse de Santé", 105, y, { align: "center" });
+      y += 10;
 
-    // Subtitle
-    doc.setFontSize(16);
-    doc.setFont("times", "normal");
-    doc.text("AgriSure AI", 105, y, { align: "center" });
-    y += 15;
-    
-    doc.setLineWidth(0.5);
-    doc.line(20, y - 5, 190, y-5);
+      // Subtitle
+      doc.setFontSize(16);
+      doc.setFont("times", "normal");
+      doc.text("AgriSure AI", 105, y, { align: "center" });
+      y += 15;
+      
+      doc.setLineWidth(0.5);
+      doc.line(20, y - 5, 190, y-5);
 
-    // Report Details in a table-like structure
-    doc.setFontSize(12);
-    doc.setFont("times", "bold");
-    doc.text("ID de l'animal:", 20, y);
-    doc.setFont("times", "normal");
-    doc.text(report.animalId, 70, y);
-    y += 10;
+      // Report Details in a table-like structure
+      doc.setFontSize(12);
+      doc.setFont("times", "bold");
+      doc.text("ID de l'animal:", 20, y);
+      doc.setFont("times", "normal");
+      doc.text(report.animalId, 70, y);
+      y += 10;
 
-    doc.setFont("times", "bold");
-    doc.text("Nom de l'animal:", 20, y);
-    doc.setFont("times", "normal");
-    doc.text(animalName || 'N/A', 70, y);
-    y += 10;
+      doc.setFont("times", "bold");
+      doc.text("Nom de l'animal:", 20, y);
+      doc.setFont("times", "normal");
+      doc.text(animalName || 'N/A', 70, y);
+      y += 10;
 
-    doc.setFont("times", "bold");
-    doc.text("État de santé:", 20, y);
-    doc.setFont("times", "normal");
-    const isHealthy = report.healthStatus.toLowerCase().includes('healthy') || report.healthStatus.toLowerCase().includes('sain');
-    doc.setTextColor(isHealthy ? '#16a34a' : '#dc2626');
-    doc.text(report.healthStatus, 70, y);
-    doc.setTextColor('#000000');
-    y += 10;
+      doc.setFont("times", "bold");
+      doc.text("État de santé:", 20, y);
+      doc.setFont("times", "normal");
+      const isHealthy = report.healthStatus.toLowerCase().includes('healthy') || report.healthStatus.toLowerCase().includes('sain');
+      doc.setTextColor(isHealthy ? '#16a34a' : '#dc2626');
+      doc.text(report.healthStatus, 70, y);
+      doc.setTextColor('#000000');
+      y += 10;
 
-    doc.setFont("times", "bold");
-    doc.text("Assurance déclenchée:", 20, y);
-    doc.setFont("times", "normal");
-    doc.text(report.insuranceTriggered ? 'Oui' : 'Non', 70, y);
-    y += 15;
+      doc.setFont("times", "bold");
+      doc.text("Assurance déclenchée:", 20, y);
+      doc.setFont("times", "normal");
+      doc.text(report.insuranceTriggered ? 'Oui' : 'Non', 70, y);
+      y += 15;
 
-    doc.line(20, y - 5, 190, y-5);
+      doc.line(20, y - 5, 190, y-5);
+      y += 5;
 
-    // Summary
-    doc.setFontSize(16);
-    doc.setFont("times", "bold");
-    doc.text("Résumé", 20, y);
-    y += 8;
-    doc.setFontSize(12);
-    doc.setFont("times", "normal");
-    const summaryLines = doc.splitTextToSize(report.summary, 170);
-    doc.text(summaryLines, 20, y);
-    y += summaryLines.length * 7 + 10;
+      // Add image
+      doc.addImage(imgData, 'JPEG', 20, y, 60, 60);
+      y += 70;
 
 
-    // Detected Risks / Potential Issues
-    doc.setFontSize(16);
-    doc.setFont("times", "bold");
-    doc.text("Risques et Problèmes Détectés", 20, y);
-    y += 8;
-
-    const issues = report.detectedRisks.length > 0 ? report.detectedRisks : (report.potentialIssues.length > 0 ? report.potentialIssues : []);
-    
-    if (issues.length > 0) {
-        doc.setFontSize(14);
-        doc.setFont("times", "bold");
-        doc.setTextColor("#dc2626"); // Red color
-        issues.forEach(issue => {
-            if (y > pageHeight - 30) {
-                doc.addPage();
-                y = 20;
-            }
-            const issueLines = doc.splitTextToSize(`- ${issue}`, 170);
-            doc.text(issueLines, 25, y, { renderingMode: 'fillThenStroke' });
-            y += issueLines.length * 7 + 2;
-        });
-        doc.setTextColor("#000000");
-    } else {
-        doc.setFontSize(12);
-        doc.setFont("times", "normal");
-        doc.text("Aucun problème ou risque spécifique détecté.", 25, y);
-        y += 7;
-    }
-    y += 10;
+      // Summary
+      doc.setFontSize(16);
+      doc.setFont("times", "bold");
+      doc.text("Résumé", 20, y);
+      y += 8;
+      doc.setFontSize(12);
+      doc.setFont("times", "normal");
+      const summaryLines = doc.splitTextToSize(report.summary, 170);
+      doc.text(summaryLines, 20, y);
+      y += summaryLines.length * 7 + 10;
 
 
-    // Recommendations
-    doc.setFontSize(16);
-    doc.setFont("times", "bold");
-    doc.text("Recommandations", 20, y);
-    y += 8;
-    doc.setFontSize(12);
-    doc.setFont("times", "normal");
-    const recommendationsLines = doc.splitTextToSize(report.recommendations, 170);
-     if (y + recommendationsLines.length * 7 > pageHeight - 30) {
-        doc.addPage();
-        y = 20;
-    }
-    doc.text(recommendationsLines, 20, y);
-    y += recommendationsLines.length * 7 + 10;
+      // Detected Risks / Potential Issues
+      doc.setFontSize(16);
+      doc.setFont("times", "bold");
+      doc.text("Risques et Problèmes Détectés", 20, y);
+      y += 8;
 
-    // Detailed Report
-    doc.setFontSize(16);
-    doc.setFont("times", "bold");
-    doc.text("Rapport Détaillé", 20, y);
-    y += 8;
-    doc.setFontSize(12);
-    doc.setFont("times", "normal");
-    const reportLines = doc.splitTextToSize(report.report, 170);
-     if (y + reportLines.length * 7 > pageHeight - 30) {
-        doc.addPage();
-        y = 20;
-    }
-    doc.text(reportLines, 20, y);
-    
-    // Footer
-    const finalPage = doc.getNumberOfPages();
-    doc.setPage(finalPage);
-    y = pageHeight - 20;
-    doc.line(20, y, 190, y);
-    y += 10;
-    doc.setFontSize(10);
-    doc.setFont("times", "italic");
-    doc.text(`Généré le: ${new Date().toLocaleDateString()}`, 20, y);
-    doc.text("Ce rapport est généré par une IA et doit être utilisé à titre indicatif.", 190, y, { align: "right" });
+      const issues = report.detectedRisks.length > 0 ? report.detectedRisks : (report.potentialIssues.length > 0 ? report.potentialIssues : []);
+      
+      if (issues.length > 0) {
+          doc.setFontSize(12);
+          doc.setFont("times", "bold");
+          doc.setTextColor("#dc2626");
+          issues.forEach(issue => {
+              if (y > pageHeight - 30) {
+                  doc.addPage();
+                  y = 20;
+              }
+              const issueLines = doc.splitTextToSize(`- ${issue}`, 170);
+              doc.text(issueLines, 25, y);
+              y += issueLines.length * 7 + 2;
+          });
+          doc.setTextColor("#000000");
+      } else {
+          doc.setFontSize(12);
+          doc.setFont("times", "normal");
+          doc.text("Aucun problème ou risque spécifique détecté.", 25, y);
+          y += 7;
+      }
+      y += 10;
 
-    doc.save(`AgriSure-Certificat-${report.animalId}.pdf`);
+
+      // Recommendations
+      doc.setFontSize(16);
+      doc.setFont("times", "bold");
+      doc.text("Recommandations", 20, y);
+      y += 8;
+      doc.setFontSize(12);
+      doc.setFont("times", "normal");
+      const recommendationsLines = doc.splitTextToSize(report.recommendations, 170);
+       if (y + recommendationsLines.length * 7 > pageHeight - 30) {
+          doc.addPage();
+          y = 20;
+      }
+      doc.text(recommendationsLines, 20, y);
+      y += recommendationsLines.length * 7 + 10;
+
+      // Detailed Report
+      doc.setFontSize(16);
+      doc.setFont("times", "bold");
+      doc.text("Rapport Détaillé", 20, y);
+      y += 8;
+      doc.setFontSize(12);
+      doc.setFont("times", "normal");
+      const reportLines = doc.splitTextToSize(report.report, 170);
+       if (y + reportLines.length * 7 > pageHeight - 30) {
+          doc.addPage();
+          y = 20;
+      }
+      doc.text(reportLines, 20, y);
+      
+      // Footer
+      const finalPage = doc.getNumberOfPages();
+      for (let i = 1; i <= finalPage; i++) {
+        doc.setPage(i);
+        const pageY = pageHeight - 20;
+        doc.line(20, pageY, 190, pageY);
+        doc.setFontSize(10);
+        doc.setFont("times", "italic");
+        doc.text(`Généré le: ${new Date().toLocaleDateString()}`, 20, pageY + 10);
+        doc.text("Ce rapport est généré par une IA et doit être utilisé à titre indicatif.", 190, pageY + 10, { align: "right" });
+      }
+
+      doc.save(`AgriSure-Certificat-${report.animalId}.pdf`);
+    };
+
+    // Convert blob URL to base64 data URI
+    fetch(previewUrls[0])
+      .then(response => response.blob())
+      .then(blob => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          addImageToPdf(reader.result as string);
+        };
+        reader.readAsDataURL(blob);
+      });
   };
 
   const startRecording = async () => {
@@ -570,6 +590,16 @@ export default function HealthReportForm() {
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
+                {previewUrls[0] && (
+                  <div className="relative aspect-video w-full">
+                    <Image
+                      src={previewUrls[0]}
+                      alt="Aperçu du média analysé"
+                      layout="fill"
+                      className="rounded-md object-cover"
+                    />
+                  </div>
+                )}
               <Separator />
                <div>
                 <h4 className="font-semibold text-lg mb-2">Résumé</h4>
