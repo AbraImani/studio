@@ -59,58 +59,48 @@ export default function DashboardPage() {
           <SidebarContent className="p-2">
             <SidebarMenu>
               <SidebarMenuItem>
-                <Link href="/" legacyBehavior passHref>
-                  <SidebarMenuButton asChild isActive={pathname === '/'} tooltip="Dashboard">
-                    <a>
-                      <Tractor />
-                      <span>Dashboard</span>
-                    </a>
-                  </SidebarMenuButton>
-                </Link>
+                <SidebarMenuButton asChild isActive={pathname === '/'} tooltip="Dashboard">
+                  <Link href="/">
+                    <Tractor />
+                    <span>Dashboard</span>
+                  </Link>
+                </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <Link href="/upload" legacyBehavior passHref>
-                  <SidebarMenuButton asChild isActive={pathname === '/upload'} tooltip="Upload & Analysis">
-                    <a>
-                      <UploadCloud />
-                      <span>Upload & Analysis</span>
-                    </a>
-                  </SidebarMenuButton>
-                </Link>
+                <SidebarMenuButton asChild isActive={pathname === '/upload'} tooltip="Upload & Analysis">
+                  <Link href="/upload">
+                    <UploadCloud />
+                    <span>Upload & Analysis</span>
+                  </Link>
+                </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                 <Link href="#" legacyBehavior passHref>
-                  <SidebarMenuButton asChild tooltip="Agri-Tracking">
-                    <a>
-                      <ShieldCheck />
-                      <span>Agri-Tracking</span>
-                    </a>
-                  </SidebarMenuButton>
-                </Link>
+                <SidebarMenuButton asChild tooltip="Agri-Tracking">
+                  <Link href="#">
+                    <ShieldCheck />
+                    <span>Agri-Tracking</span>
+                  </Link>
+                </SidebarMenuButton>
               </SidebarMenuItem>
                <SidebarMenuItem>
-                 <Link href="#" legacyBehavior passHref>
-                  <SidebarMenuButton asChild tooltip="Insurance">
-                    <a>
-                      <LifeBuoy />
-                      <span>Insurance</span>
-                    </a>
-                  </SidebarMenuButton>
-                </Link>
+                <SidebarMenuButton asChild tooltip="Insurance">
+                  <Link href="#">
+                    <LifeBuoy />
+                    <span>Insurance</span>
+                  </Link>
+                </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter className="p-2">
             <SidebarMenu>
                <SidebarMenuItem>
-                 <Link href="/login" legacyBehavior passHref>
-                  <SidebarMenuButton asChild tooltip="Logout">
-                    <a>
-                      <LogOut />
-                      <span>Logout</span>
-                    </a>
-                  </SidebarMenuButton>
-                </Link>
+                <SidebarMenuButton asChild tooltip="Logout">
+                  <Link href="/login">
+                    <LogOut />
+                    <span>Logout</span>
+                  </Link>
+                </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarFooter>
