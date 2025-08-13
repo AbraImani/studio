@@ -29,7 +29,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import type { GenerateHealthReportOutput } from '@/ai/flows/generate-health-report';
+import type { GenerateHealthReportOutput } from '@/ai/schemas/health-report';
 import { generateHealthReport } from '@/ai/flows/generate-health-report';
 import { Separator } from './ui/separator';
 import { Textarea } from './ui/textarea';
