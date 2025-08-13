@@ -157,19 +157,40 @@ export default function HealthReportForm() {
       reader.readAsDataURL(files[0]);
       reader.onload = async () => {
         const mediaDataUri = reader.result as string;
-        // TODO: Handle audio transcription if audioBlob exists
-        const result = await generateHealthReport({
-          mediaDataUri,
-          animalSpecies: 'unknown', // The species field was removed, so we'll pass a placeholder
-          farmerId: 'farmer-123', // Placeholder
-          animalName: animalName,
-          description: description,
-        });
-        setReport(result);
-        toast({
-          title: 'Rapport généré',
-          description: 'L\'analyse de santé de votre animal est terminée.',
-        });
+        let audioDataUri: string | undefined;
+        if (audioBlob) {
+          const audioReader = new FileReader();
+          audioReader.readAsDataURL(audioBlob);
+          audioReader.onload = async () => {
+            audioDataUri = audioReader.result as string;
+            const result = await generateHealthReport({
+              mediaDataUri,
+              audioDataUri,
+              animalSpecies: 'unknown',
+              farmerId: 'farmer-123',
+              animalName: animalName,
+              description: description,
+            });
+            setReport(result);
+            toast({
+              title: 'Rapport généré',
+              description: 'L\'analyse de santé de votre animal est terminée.',
+            });
+          };
+        } else {
+           const result = await generateHealthReport({
+            mediaDataUri,
+            animalSpecies: 'unknown',
+            farmerId: 'farmer-123',
+            animalName: animalName,
+            description: description,
+          });
+          setReport(result);
+          toast({
+            title: 'Rapport généré',
+            description: 'L\'analyse de santé de votre animal est terminée.',
+          });
+        }
       };
       reader.onerror = (error) => {
         throw new Error('Could not read file.');
@@ -190,70 +211,140 @@ export default function HealthReportForm() {
   const handleDownloadCertificate = () => {
     if (!report) return;
     const doc = new jsPDF();
+    const pageHeight = doc.internal.pageSize.height;
+    let y = 20;
 
-    // Add logo
-    // Note: You might need to convert your logo to a data URI or load it differently
-    // For simplicity, we'll skip the logo here.
+    // Set font
+    doc.setFont("times", "normal");
     
     // Title
-    doc.setFontSize(22);
-    doc.setFont("helvetica", "bold");
-    doc.text("Certificat d'analyse de santé", 105, 20, { align: "center" });
+    doc.setFontSize(24);
+    doc.setFont("times", "bold");
+    doc.text("Certificat d'Analyse de Santé", 105, y, { align: "center" });
+    y += 10;
 
     // Subtitle
-    doc.setFontSize(14);
-    doc.setFont("helvetica", "normal");
-    doc.text("AgriSure AI", 105, 30, { align: "center" });
+    doc.setFontSize(16);
+    doc.setFont("times", "normal");
+    doc.text("AgriSure AI", 105, y, { align: "center" });
+    y += 15;
     
     doc.setLineWidth(0.5);
-    doc.line(20, 35, 190, 35);
+    doc.line(20, y - 5, 190, y-5);
 
-    // Report Details
+    // Report Details in a table-like structure
     doc.setFontSize(12);
-    doc.setFont("helvetica", "bold");
-    doc.text("ID de l'animal:", 20, 50);
-    doc.setFont("helvetica", "normal");
-    doc.text(report.animalId, 60, 50);
+    doc.setFont("times", "bold");
+    doc.text("ID de l'animal:", 20, y);
+    doc.setFont("times", "normal");
+    doc.text(report.animalId, 70, y);
+    y += 10;
 
-    doc.setFont("helvetica", "bold");
-    doc.text("Nom de l'animal:", 20, 60);
-    doc.setFont("helvetica", "normal");
-    doc.text(animalName || 'N/A', 60, 60);
+    doc.setFont("times", "bold");
+    doc.text("Nom de l'animal:", 20, y);
+    doc.setFont("times", "normal");
+    doc.text(animalName || 'N/A', 70, y);
+    y += 10;
 
-    doc.setFont("helvetica", "bold");
-    doc.text("État de santé:", 20, 70);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(report.healthStatus.toLowerCase().includes('healthy') ? '#16a34a' : '#dc2626');
-    doc.text(report.healthStatus, 60, 70);
+    doc.setFont("times", "bold");
+    doc.text("État de santé:", 20, y);
+    doc.setFont("times", "normal");
+    const isHealthy = report.healthStatus.toLowerCase().includes('healthy') || report.healthStatus.toLowerCase().includes('sain');
+    doc.setTextColor(isHealthy ? '#16a34a' : '#dc2626');
+    doc.text(report.healthStatus, 70, y);
     doc.setTextColor('#000000');
+    y += 10;
+
+    doc.setFont("times", "bold");
+    doc.text("Assurance déclenchée:", 20, y);
+    doc.setFont("times", "normal");
+    doc.text(report.insuranceTriggered ? 'Oui' : 'Non', 70, y);
+    y += 15;
+
+    doc.line(20, y - 5, 190, y-5);
+
+    // Summary
+    doc.setFontSize(16);
+    doc.setFont("times", "bold");
+    doc.text("Résumé", 20, y);
+    y += 8;
+    doc.setFontSize(12);
+    doc.setFont("times", "normal");
+    const summaryLines = doc.splitTextToSize(report.summary, 170);
+    doc.text(summaryLines, 20, y);
+    y += summaryLines.length * 7 + 10;
+
+
+    // Detected Risks / Potential Issues
+    doc.setFontSize(16);
+    doc.setFont("times", "bold");
+    doc.text("Risques et Problèmes Détectés", 20, y);
+    y += 8;
+
+    const issues = report.detectedRisks.length > 0 ? report.detectedRisks : (report.potentialIssues.length > 0 ? report.potentialIssues : []);
     
-    doc.setFont("helvetica", "bold");
-    doc.text("Assurance déclenchée:", 20, 80);
-    doc.setFont("helvetica", "normal");
-    doc.text(report.insuranceTriggered ? 'Oui' : 'Non', 60, 80);
+    if (issues.length > 0) {
+        doc.setFontSize(14);
+        doc.setFont("times", "bold");
+        doc.setTextColor("#dc2626"); // Red color
+        issues.forEach(issue => {
+            if (y > pageHeight - 30) {
+                doc.addPage();
+                y = 20;
+            }
+            const issueLines = doc.splitTextToSize(`- ${issue}`, 170);
+            doc.text(issueLines, 25, y, { renderingMode: 'fillThenStroke' });
+            y += issueLines.length * 7 + 2;
+        });
+        doc.setTextColor("#000000");
+    } else {
+        doc.setFontSize(12);
+        doc.setFont("times", "normal");
+        doc.text("Aucun problème ou risque spécifique détecté.", 25, y);
+        y += 7;
+    }
+    y += 10;
 
-    doc.line(20, 90, 190, 90);
 
-    // Potential Issues
-    doc.setFont("helvetica", "bold");
-    doc.text("Problèmes potentiels détectés:", 20, 100);
-    doc.setFont("helvetica", "normal");
-    const issues = report.potentialIssues.length > 0 ? report.potentialIssues.join(', ') : 'Aucun détecté.';
-    const issuesLines = doc.splitTextToSize(issues, 170);
-    doc.text(issuesLines, 20, 108);
+    // Recommendations
+    doc.setFontSize(16);
+    doc.setFont("times", "bold");
+    doc.text("Recommandations", 20, y);
+    y += 8;
+    doc.setFontSize(12);
+    doc.setFont("times", "normal");
+    const recommendationsLines = doc.splitTextToSize(report.recommendations, 170);
+     if (y + recommendationsLines.length * 7 > pageHeight - 30) {
+        doc.addPage();
+        y = 20;
+    }
+    doc.text(recommendationsLines, 20, y);
+    y += recommendationsLines.length * 7 + 10;
 
     // Detailed Report
-    doc.setFont("helvetica", "bold");
-    doc.text("Rapport détaillé:", 20, 140);
-    doc.setFont("helvetica", "normal");
+    doc.setFontSize(16);
+    doc.setFont("times", "bold");
+    doc.text("Rapport Détaillé", 20, y);
+    y += 8;
+    doc.setFontSize(12);
+    doc.setFont("times", "normal");
     const reportLines = doc.splitTextToSize(report.report, 170);
-    doc.text(reportLines, 20, 148);
-
+     if (y + reportLines.length * 7 > pageHeight - 30) {
+        doc.addPage();
+        y = 20;
+    }
+    doc.text(reportLines, 20, y);
+    
     // Footer
-    doc.line(20, 270, 190, 270);
+    const finalPage = doc.getNumberOfPages();
+    doc.setPage(finalPage);
+    y = pageHeight - 20;
+    doc.line(20, y, 190, y);
+    y += 10;
     doc.setFontSize(10);
-    doc.text(`Généré le: ${new Date().toLocaleDateString()}`, 20, 280);
-    doc.text("Ceci est un rapport généré par l'IA.", 190, 280, { align: "right" });
+    doc.setFont("times", "italic");
+    doc.text(`Généré le: ${new Date().toLocaleDateString()}`, 20, y);
+    doc.text("Ce rapport est généré par une IA et doit être utilisé à titre indicatif.", 190, y, { align: "right" });
 
     doc.save(`AgriSure-Certificat-${report.animalId}.pdf`);
   };
@@ -261,7 +352,7 @@ export default function HealthReportForm() {
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
       mediaRecorderRef.current = mediaRecorder;
       const audioChunks: Blob[] = [];
 
@@ -272,7 +363,6 @@ export default function HealthReportForm() {
       mediaRecorder.onstop = () => {
         const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
         setAudioBlob(audioBlob);
-        // You can now upload or process the audioBlob
         toast({ title: "Enregistrement terminé", description: "Le mémo audio a été enregistré." });
       };
 
