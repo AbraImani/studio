@@ -2,13 +2,18 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, query, where, DocumentData } from 'firebase/firestore';
+import { collection, getDocs, query, where, doc, getDoc, orderBy } from 'firebase/firestore';
 import type { UserProfile } from './userService';
 import type { AnalysisHistoryItem } from './historyService';
 
 export interface FarmerProfile extends UserProfile {
   analysisCount: number;
   criticalAlerts: number;
+}
+
+export interface FarmerDetails {
+    profile: UserProfile;
+    history: AnalysisHistoryItem[];
 }
 
 export async function getAllFarmersWithStats(): Promise<FarmerProfile[]> {
@@ -48,4 +53,43 @@ export async function getAllFarmersWithStats(): Promise<FarmerProfile[]> {
     console.error("Error fetching farmers with stats: ", error);
     return [];
   }
+}
+
+export async function getFarmerDetails(uid: string): Promise<FarmerDetails | null> {
+    if (!uid) return null;
+
+    try {
+        // Get user profile
+        const userDocRef = doc(db, 'users', uid);
+        const userDocSnap = await getDoc(userDocRef);
+
+        if (!userDocSnap.exists()) {
+            console.error("No farmer found with this UID");
+            return null;
+        }
+        const profile = userDocSnap.data() as UserProfile;
+
+        // Get analysis history
+        const historyCollection = collection(db, 'analysisHistory');
+        const q = query(
+            historyCollection, 
+            where('userId', '==', uid),
+            orderBy('createdAt', 'desc')
+        );
+        const historySnapshot = await getDocs(q);
+
+        const history = historySnapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data
+            } as AnalysisHistoryItem;
+        });
+
+        return { profile, history };
+
+    } catch (error) {
+        console.error("Error fetching farmer details:", error);
+        return null;
+    }
 }

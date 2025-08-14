@@ -56,11 +56,13 @@ import { auth } from '@/lib/firebase';
 import { useEffect, useState } from 'react';
 import { getAllFarmersWithStats, type FarmerProfile } from '@/services/insurerService';
 import { Badge } from '@/components/ui/badge';
+import { useRouter } from 'next/navigation';
 
 export default function AssureurDashboardPage() {
     const [user, loadingAuth] = useAuthState(auth);
     const [farmers, setFarmers] = useState<FarmerProfile[]>([]);
     const [loadingData, setLoadingData] = useState(true);
+    const router = useRouter();
 
     useEffect(() => {
         async function fetchFarmers() {
@@ -96,7 +98,7 @@ export default function AssureurDashboardPage() {
             <SidebarMenu>
                <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={true} tooltip="Tableau de bord">
-                  <Link href="#">
+                  <Link href="/dashboard-assureur">
                     <LayoutGrid />
                     <span>Tableau de bord</span>
                   </Link>
@@ -223,7 +225,9 @@ export default function AssureurDashboardPage() {
                                     )}
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <Button variant="outline" size="sm" disabled>Voir le dossier</Button>
+                                    <Button variant="outline" size="sm" onClick={() => router.push(`/dashboard-assureur/dossier/${farmer.uid}`)}>
+                                      Voir le dossier
+                                    </Button>
                                 </TableCell>
                             </TableRow>
                         ))}
