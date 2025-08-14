@@ -93,3 +93,42 @@ export async function getFarmerDetails(uid: string): Promise<FarmerDetails | nul
         return null;
     }
 }
+
+export async function getInsurerStats() {
+    try {
+        const historyCollection = collection(db, 'analysisHistory');
+        const historySnapshot = await getDocs(historyCollection);
+        const allAnalyses = historySnapshot.docs.map(doc => doc.data() as (AnalysisHistoryItem & {userId: string}));
+        
+        const usersCollection = collection(db, 'users');
+        const usersSnapshot = await getDocs(usersCollection);
+        const users = usersSnapshot.docs.map(doc => doc.data() as UserProfile);
+        const userMap = new Map(users.map(u => [u.uid, u]));
+
+
+        const locationStats: { [location: string]: { saines: number; modérées: number; critiques: number } } = {};
+        const overallStatusCount = { 'Léger': 0, 'Modéré': 0, 'Critique': 0 };
+
+        allAnalyses.forEach(analysis => {
+            const user = userMap.get(analysis.userId);
+            if (user && user.role === 'farmer' && user.localisation) {
+                if (!locationStats[user.localisation]) {
+                    locationStats[user.localisation] = { saines: 0, modérées: 0, critiques: 0 };
+                }
+
+                if(analysis.status === 'Léger') locationStats[user.localisation].saines++;
+                if(analysis.status === 'Modéré') locationStats[user.localisation].modérées++;
+                if(analysis.status === 'Critique') locationStats[user.localisation].critiques++;
+            }
+            
+            if (overallStatusCount[analysis.status] !== undefined) {
+              overallStatusCount[analysis.status]++;
+            }
+        });
+
+        return { locationStats, overallStatusCount };
+    } catch (error) {
+        console.error("Error fetching insurer stats: ", error);
+        return { locationStats: {}, overallStatusCount: { 'Léger': 0, 'Modéré': 0, 'Critique': 0 } };
+    }
+}

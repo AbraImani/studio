@@ -31,7 +31,8 @@ import {
   LayoutGrid,
   Loader2,
   ArrowLeft,
-  FileDown
+  FileDown,
+  BarChart3,
 } from 'lucide-react';
 import {
   Card,
@@ -44,7 +45,7 @@ import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { useEffect, useState } from 'react';
 import { getFarmerDetails, type FarmerDetails } from '@/services/insurerService';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, usePathname } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -62,6 +63,7 @@ export default function FarmerDetailPage() {
     const [loadingData, setLoadingData] = useState(true);
     const params = useParams();
     const router = useRouter();
+    const pathname = usePathname();
     const uid = params.uid as string;
 
     useEffect(() => {
@@ -112,10 +114,18 @@ export default function FarmerDetailPage() {
           <SidebarContent className="p-2">
             <SidebarMenu>
                <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={true} tooltip="Tableau de bord">
+                <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard-assureur')} tooltip="Tableau de bord">
                   <Link href="/dashboard-assureur">
                     <LayoutGrid />
                     <span>Tableau de bord</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard-assureur/statistics')} tooltip="Statistiques">
+                  <Link href="/dashboard-assureur/statistics">
+                    <BarChart3 />
+                    <span>Statistiques</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
