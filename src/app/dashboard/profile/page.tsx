@@ -1,3 +1,4 @@
+
 'use client';
 import {
   SidebarProvider,
@@ -34,6 +35,7 @@ import {
   User,
   BarChart3,
   Home,
+  Loader2,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -45,9 +47,87 @@ import {
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { useEffect, useState } from 'react';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth } from '@/lib/firebase';
+import { getUserProfile, updateUserProfile, type UserProfile } from '@/services/userService';
+import { useToast } from '@/hooks/use-toast';
+
+const profileFormSchema = z.object({
+  name: z.string().min(2, { message: "Le nom doit contenir au moins 2 caractères." }),
+  email: z.string().email(),
+  phone: z.string().min(10, { message: "Veuillez entrer un numéro de téléphone valide." }),
+  role: z.string(),
+});
 
 export default function ProfilePage() {
   const pathname = usePathname();
+  const [user, loadingAuth] = useAuthState(auth);
+  const { toast } = useToast();
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  const form = useForm<z.infer<typeof profileFormSchema>>({
+    resolver: zodResolver(profileFormSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      phone: '',
+      role: '',
+    },
+  });
+
+  useEffect(() => {
+    async function fetchUserProfile() {
+      if (user) {
+        setIsLoading(true);
+        const profile = await getUserProfile(user.uid);
+        if (profile) {
+          setUserProfile(profile);
+          form.reset(profile);
+        }
+        setIsLoading(false);
+      } else if (!loadingAuth) {
+        setIsLoading(false);
+      }
+    }
+    fetchUserProfile();
+  }, [user, loadingAuth, form]);
+
+  async function onSubmit(values: z.infer<typeof profileFormSchema>) {
+    if (!user) return;
+    try {
+      await updateUserProfile(user.uid, { name: values.name, phone: values.phone });
+      toast({
+        title: 'Profil mis à jour',
+        description: 'Vos informations ont été sauvegardées avec succès.',
+      });
+    } catch (error) {
+      toast({
+        title: 'Erreur',
+        description: 'Impossible de mettre à jour le profil.',
+        variant: 'destructive',
+      });
+      console.error(error);
+    }
+  }
+  
+  const getInitials = (name: string) => {
+    return name.split(' ').map(n => n[0]).join('').toUpperCase();
+  }
+
+  if (loadingAuth || isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-16 w-16 animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <SidebarProvider>
       <div className="min-h-screen lg:grid lg:grid-cols-[auto_1fr]">
@@ -115,7 +195,7 @@ export default function ProfilePage() {
           <SidebarFooter className="p-2">
             <SidebarMenu>
                <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Settings">
+                <SidebarMenuButton asChild tooltip="Settings" isActive={pathname.includes('/settings')}>
                   <Link href="/dashboard/settings">
                     <Settings />
                     <span>Settings</span>
@@ -123,7 +203,7 @@ export default function ProfilePage() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Logout">
+                <SidebarMenuButton asChild tooltip="Logout" onClick={() => auth.signOut()}>
                   <Link href="/login">
                     <LogOut />
                     <span>Logout</span>
@@ -155,14 +235,14 @@ export default function ProfilePage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src="https://placehold.co/100x100.png" alt="@farmer" data-ai-hint="farmer avatar"/>
-                    <AvatarFallback>F</AvatarFallback>
+                    <AvatarImage src={user?.photoURL || `https://placehold.co/100x100.png`} alt={userProfile?.name || ''} data-ai-hint="farmer avatar"/>
+                    <AvatarFallback>{userProfile ? getInitials(userProfile.name) : 'U'}</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuLabel>{userProfile?.name || 'My Account'}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                  <DropdownMenuItem asChild>
                     <Link href="/dashboard/profile">
@@ -177,7 +257,7 @@ export default function ProfilePage() {
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
+                <DropdownMenuItem asChild onClick={() => auth.signOut()}>
                   <Link href="/login">
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Log out</span>
@@ -191,47 +271,96 @@ export default function ProfilePage() {
               <CardHeader>
                 <CardTitle>Profil Utilisateur</CardTitle>
                 <CardDescription>
-                  Gérez les informations de votre profil et votre mot de passe.
+                  Gérez les informations de votre profil.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="flex items-center gap-4">
+                 <div className="flex items-center gap-4">
                   <Avatar className="h-20 w-20">
-                    <AvatarImage src="https://placehold.co/100x100.png" alt="@farmer" data-ai-hint="farmer avatar" />
-                    <AvatarFallback>F</AvatarFallback>
+                    <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt={userProfile?.name || ''} data-ai-hint="farmer avatar" />
+                    <AvatarFallback>{userProfile ? getInitials(userProfile.name) : 'U'}</AvatarFallback>
                   </Avatar>
-                   <Button variant="outline">Changer la photo</Button>
+                   <Button variant="outline" disabled>Changer la photo</Button>
                 </div>
-                 <div className="grid gap-4 md:grid-cols-2">
-                   <div className="space-y-2">
-                      <Label htmlFor="name">Nom complet</Label>
-                      <Input id="name" defaultValue="Jean Dupont" />
-                   </div>
-                   <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
-                      <Input id="email" type="email" defaultValue="jean.dupont@example.com" />
-                   </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="phone">Numéro de téléphone</Label>
-                      <Input id="phone" type="tel" defaultValue="+33 6 12 34 56 78" />
-                   </div>
-                    <div className="space-y-2">
-                      <Label>Rôle</Label>
-                      <Input id="role" defaultValue="Éleveur" disabled />
-                   </div>
-                </div>
-                 <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="current-password">Mot de passe actuel</Label>
-                      <Input id="current-password" type="password" />
-                   </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="new-password">Nouveau mot de passe</Label>
-                      <Input id="new-password" type="password" />
-                   </div>
-                </div>
-                 <div>
-                    <Button>Mettre à jour le profil</Button>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nom complet</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Jean Dupont" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl>
+                              <Input type="email" placeholder="jean.dupont@example.com" {...field} disabled />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Numéro de téléphone</FormLabel>
+                            <FormControl>
+                              <Input type="tel" placeholder="+33 6 12 34 56 78" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="role"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Rôle</FormLabel>
+                            <FormControl>
+                              <Input {...field} disabled className="capitalize"/>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div>
+                        <Button type="submit" disabled={form.formState.isSubmitting}>
+                          {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          Mettre à jour le profil
+                        </Button>
+                    </div>
+                  </form>
+                </Form>
+                 <div className="space-y-4 pt-4 border-t">
+                    <h3 className="text-lg font-medium">Changer le mot de passe</h3>
+                     <div className="grid gap-4 md:grid-cols-2">
+                        <div className="space-y-2">
+                          <Label htmlFor="current-password">Mot de passe actuel</Label>
+                          <Input id="current-password" type="password" disabled />
+                       </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="new-password">Nouveau mot de passe</Label>
+                          <Input id="new-password" type="password" disabled />
+                       </div>
+                    </div>
+                     <div>
+                        <Button disabled>Changer le mot de passe</Button>
+                     </div>
                  </div>
               </CardContent>
             </Card>
@@ -241,3 +370,5 @@ export default function ProfilePage() {
     </SidebarProvider>
   );
 }
+
+    
