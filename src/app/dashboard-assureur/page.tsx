@@ -29,6 +29,10 @@ import {
   Settings,
   User,
   LayoutGrid,
+  Loader2,
+  Users,
+  MapPin,
+  Tractor
 } from 'lucide-react';
 import {
   Card,
@@ -37,12 +41,34 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
-import { Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { getAllFarmers, type FarmerProfile } from '@/services/insurerService';
 
 export default function AssureurDashboardPage() {
     const [user, loadingAuth] = useAuthState(auth);
+    const [farmers, setFarmers] = useState<FarmerProfile[]>([]);
+    const [loadingData, setLoadingData] = useState(true);
+
+    useEffect(() => {
+        async function fetchFarmers() {
+            setLoadingData(true);
+            const farmerList = await getAllFarmers();
+            setFarmers(farmerList);
+            setLoadingData(false);
+        }
+        fetchFarmers();
+    }, []);
+
 
   if (loadingAuth) {
     return (
@@ -154,14 +180,43 @@ export default function AssureurDashboardPage() {
               <CardHeader>
                 <CardTitle>Tableau de bord Assureur</CardTitle>
                 <CardDescription>
-                  Bienvenue sur votre espace personnalisé.
+                  Suivez vos clients agriculteurs et l'état de santé de leurs exploitations.
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex flex-col items-center justify-center text-center text-muted-foreground p-12 border-2 border-dashed rounded-lg">
-                    <p className="text-lg font-medium">Bientôt disponible</p>
-                    <p>Votre tableau de bord est en cours de construction.</p>
-                </div>
+                {loadingData ? (
+                   <div className="flex items-center justify-center h-48">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  </div>
+                ) : farmers.length === 0 ? (
+                  <div className="text-center text-muted-foreground py-12">
+                     <p>Aucun agriculteur trouvé.</p>
+                     <p className="text-sm">De nouveaux agriculteurs apparaîtront ici lorsqu'ils s'inscriront.</p>
+                  </div>
+                ) : (
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead><Users className="inline-block mr-2 h-4 w-4"/>Nom de l'agriculteur</TableHead>
+                            <TableHead><Tractor className="inline-block mr-2 h-4 w-4"/>Type d'élevage</TableHead>
+                            <TableHead><MapPin className="inline-block mr-2 h-4 w-4"/>Localisation</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {farmers.map(farmer => (
+                            <TableRow key={farmer.uid}>
+                                <TableCell className="font-medium">{farmer.name}</TableCell>
+                                <TableCell>{farmer.typeElevage || 'N/A'}</TableCell>
+                                <TableCell>{farmer.localisation || 'N/A'}</TableCell>
+                                <TableCell className="text-right">
+                                    <Button variant="outline" size="sm" disabled>Voir le dossier</Button>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+                )}
               </CardContent>
             </Card>
           </main>
