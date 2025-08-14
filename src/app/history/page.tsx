@@ -1,3 +1,4 @@
+
 'use client';
 import {
   SidebarProvider,
@@ -36,6 +37,7 @@ import {
   ChevronDown,
   BarChart3,
   Home,
+  Loader2,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -72,42 +74,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-
-const analysisHistory = [
-  {
-    id: 'REP-001',
-    date: '2024-07-15',
-    animal: 'Bessie',
-    image: 'https://placehold.co/600x400.png',
-    summary: 'Signes de déshydratation et légère léthargie.',
-    status: 'Modéré',
-    urgency: 'Recommandée',
-    recommendations: 'Augmenter l\'apport en eau, surveiller l\'appétit.',
-    recurring: true,
-  },
-  {
-    id: 'REP-002',
-    date: '2024-07-01',
-    animal: 'Bessie',
-    image: 'https://placehold.co/600x400.png',
-    summary: 'Comportement normal, aucun signe de maladie.',
-    status: 'Léger',
-    urgency: 'Non urgente',
-    recommendations: 'Continuer le suivi régulier.',
-    recurring: false,
-  },
-  {
-    id: 'REP-003',
-    date: '2024-06-20',
-    animal: 'Clara the Cow',
-    image: 'https://placehold.co/600x400.png',
-    summary: 'Infestation potentielle d\'acariens détectée.',
-    status: 'Critique',
-    urgency: 'Urgente',
-    recommendations: 'Consultation vétérinaire immédiate pour traitement.',
-    recurring: false,
-  },
-];
+import React, { useEffect, useState } from 'react';
+import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
 
 const chartData = [
   { name: 'Jan', Bessie: 2, Clara: 1 },
@@ -127,6 +95,25 @@ const statusColors: { [key: string]: string } = {
 
 export default function HistoryPage() {
   const pathname = usePathname();
+  const [analysisHistory, setAnalysisHistory] = useState<AnalysisHistoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchHistory = async () => {
+      try {
+        const history = await getAnalysisHistory();
+        setAnalysisHistory(history);
+      } catch (error) {
+        console.error("Failed to fetch history", error);
+        // Optionally, show a toast notification to the user
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchHistory();
+  }, []);
+  
   return (
     <SidebarProvider>
       <div className="min-h-screen lg:grid lg:grid-cols-[auto_1fr]">
@@ -275,51 +262,62 @@ export default function HistoryPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Accordion type="single" collapsible className="w-full">
-                    {analysisHistory.map((item) => (
-                      <AccordionItem value={item.id} key={item.id}>
-                        <AccordionTrigger>
-                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between w-full pr-4 gap-2">
-                            <div className='flex items-center gap-4'>
-                                <span className="font-bold">{item.id}</span>
-                                <span className="text-muted-foreground hidden md:inline">{item.animal}</span>
+                  {loading ? (
+                     <div className="flex items-center justify-center h-48">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                     </div>
+                  ) : analysisHistory.length === 0 ? (
+                    <div className="text-center text-muted-foreground py-12">
+                      <p>Aucun historique d'analyse trouvé.</p>
+                      <p className="text-sm">Commencez par <Link href="/upload" className="text-primary underline">télécharger un média</Link> pour une analyse.</p>
+                    </div>
+                  ) : (
+                    <Accordion type="single" collapsible className="w-full">
+                      {analysisHistory.map((item) => (
+                        <AccordionItem value={item.id} key={item.id}>
+                          <AccordionTrigger>
+                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between w-full pr-4 gap-2">
+                              <div className='flex items-center gap-4'>
+                                  <span className="font-bold">{item.id}</span>
+                                  <span className="text-muted-foreground hidden md:inline">{item.animal}</span>
+                              </div>
+                              <div className='flex items-center gap-2 sm:gap-4'>
+                                  <Badge className={statusColors[item.status]}>
+                                  {item.status}
+                                  </Badge>
+                                  <span className="text-sm text-muted-foreground">{item.date}</span>
+                                  {item.recurring && <Badge variant="destructive">Récurrent</Badge>}
+                              </div>
                             </div>
-                            <div className='flex items-center gap-2 sm:gap-4'>
-                                <Badge className={statusColors[item.status]}>
-                                {item.status}
-                                </Badge>
-                                <span className="text-sm text-muted-foreground">{item.date}</span>
-                                {item.recurring && <Badge variant="destructive">Récurrent</Badge>}
+                          </AccordionTrigger>
+                          <AccordionContent>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4">
+                              <div className="md:col-span-1">
+                                  <Image
+                                      src={item.image}
+                                      alt={`Analyse de ${item.animal}`}
+                                      width={400}
+                                      height={300}
+                                      className="rounded-lg object-cover w-full"
+                                      data-ai-hint="animal analysis"
+                                  />
+                              </div>
+                              <div className='md:col-span-2 space-y-3'>
+                                  <p><span className='font-semibold'>Animal:</span> {item.animal}</p>
+                                  <p><span className='font-semibold'>Résumé :</span> {item.summary}</p>
+                                  <p><span className='font-semibold'>Recommandations :</span> {item.recommendations}</p>
+                                  <p><span className='font-semibold'>Urgence :</span> {item.urgency}</p>
+                                  <Button variant="outline" size="sm">
+                                      <FileDown className="mr-2 h-4 w-4" />
+                                      Télécharger le rapport
+                                  </Button>
+                              </div>
                             </div>
-                          </div>
-                        </AccordionTrigger>
-                        <AccordionContent>
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4">
-                             <div className="md:col-span-1">
-                                <Image
-                                    src={item.image}
-                                    alt={`Analyse de ${item.animal}`}
-                                    width={400}
-                                    height={300}
-                                    className="rounded-lg object-cover w-full"
-                                    data-ai-hint="animal analysis"
-                                />
-                             </div>
-                             <div className='md:col-span-2 space-y-3'>
-                                <p><span className='font-semibold'>Animal:</span> {item.animal}</p>
-                                <p><span className='font-semibold'>Résumé :</span> {item.summary}</p>
-                                <p><span className='font-semibold'>Recommandations :</span> {item.recommendations}</p>
-                                <p><span className='font-semibold'>Urgence :</span> {item.urgency}</p>
-                                <Button variant="outline" size="sm">
-                                    <FileDown className="mr-2 h-4 w-4" />
-                                    Télécharger le rapport
-                                </Button>
-                             </div>
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
-                  </Accordion>
+                          </AccordionContent>
+                        </AccordionItem>
+                      ))}
+                    </Accordion>
+                  )}
                 </CardContent>
               </Card>
 
