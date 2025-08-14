@@ -39,6 +39,9 @@ import {
   PanelLeft,
   BarChart3,
   Home,
+  CheckCircle,
+  AlertCircle,
+  TrendingUp,
 } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
