@@ -58,6 +58,7 @@ import { useEffect, useState } from 'react';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
+import { generateCertificatePdf } from '@/lib/pdfGenerator';
 
 interface TrackedItem {
   id: string;
@@ -65,6 +66,7 @@ interface TrackedItem {
   status: 'Léger' | 'Modéré' | 'Critique';
   lastEvent: string;
   lastEventDate: string;
+  fullAnalysis: AnalysisHistoryItem;
 }
 
 const statusColors: { [key: string]: string } = {
@@ -94,11 +96,12 @@ export default function AgriTrackingPage() {
         }
         
         const trackedItems: TrackedItem[] = Array.from(latestAnalyses.values()).map(item => ({
-            id: item.animal,
+            id: item.id,
             name: item.animal,
             status: item.status,
             lastEvent: `Analyse (${item.status})`,
             lastEventDate: item.date,
+            fullAnalysis: item,
         }));
 
         setTrackingData(trackedItems);
@@ -293,7 +296,7 @@ export default function AgriTrackingPage() {
                             <MapPin className="mr-2 h-4 w-4" />
                             Voir sur la carte
                           </Button>
-                          <Button variant="outline" size="sm" disabled>
+                          <Button variant="outline" size="sm" onClick={() => generateCertificatePdf(item.fullAnalysis)}>
                             <FileText className="mr-2 h-4 w-4" />
                             Certificat de traçabilité
                           </Button>

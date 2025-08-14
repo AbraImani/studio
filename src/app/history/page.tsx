@@ -68,6 +68,7 @@ import { Badge } from '@/components/ui/badge';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { format } from 'date-fns';
+import { generateCertificatePdf } from '@/lib/pdfGenerator';
 
 const statusToSeverity = {
   'Léger': 1,
@@ -334,7 +335,7 @@ export default function HistoryPage() {
                                   <p><span className='font-semibold'>Résumé :</span> {item.summary}</p>
                                   <p><span className='font-semibold'>Recommandations :</span> {item.recommendations}</p>
                                   <p><span className='font-semibold'>Urgence :</span> {item.urgency}</p>
-                                  <Button variant="outline" size="sm" disabled>
+                                  <Button variant="outline" size="sm" onClick={() => generateCertificatePdf(item)}>
                                       <FileDown className="mr-2 h-4 w-4" />
                                       Télécharger le rapport
                                   </Button>
@@ -395,5 +396,3 @@ export default function HistoryPage() {
     </SidebarProvider>
   );
 }
-
-    

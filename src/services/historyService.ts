@@ -5,6 +5,7 @@ import { collection, getDocs, orderBy, query, limit, where } from 'firebase/fire
 
 export interface AnalysisHistoryItem {
   id: string;
+  animalId: string;
   date: string;
   animal: string;
   image: string;
@@ -42,6 +43,7 @@ export async function getAnalysisHistory(userId: string): Promise<AnalysisHistor
        const data = doc.data();
        return {
          id: doc.id,
+         animalId: data.animalId || doc.id,
          date: data.date,
          animal: data.animal,
          image: data.image,

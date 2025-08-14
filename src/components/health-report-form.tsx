@@ -14,7 +14,6 @@ import {
   X,
   StopCircle,
 } from 'lucide-react';
-import { jsPDF } from "jspdf";
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 
@@ -40,6 +39,8 @@ import { Combobox } from './ui/combobox';
 import { cn } from '@/lib/utils';
 import { db, auth } from '@/lib/firebase';
 import { useAuthState } from 'react-firebase-hooks/auth';
+import { generateCertificatePdf } from '@/lib/pdfGenerator';
+import { type AnalysisHistoryItem } from '@/services/historyService';
 
 const animals = [
   { value: 'bessie', label: 'Bessie' },
@@ -141,6 +142,8 @@ export default function HealthReportForm() {
         detectedRisks: reportData.detectedRisks,
         insuranceTriggered: reportData.insuranceTriggered,
         createdAt: serverTimestamp(),
+        // Add fields from GenerateHealthReportOutput to match AnalysisHistoryItem
+        animalId: reportData.animalId,
       });
       toast({
         title: "Rapport sauvegardé",
@@ -253,175 +256,23 @@ export default function HealthReportForm() {
   };
 
   const handleDownloadCertificate = () => {
-    if (!report || !previewUrls[0]) return;
-    const doc = new jsPDF();
-    const pageHeight = doc.internal.pageSize.height;
-    let y = 20;
+    if (!report) return;
 
-    const addImageToPdf = (imgData: string) => {
-      // Set font
-      doc.setFont("times", "normal");
-      
-      // Title
-      doc.setFontSize(24);
-      doc.setFont("times", "bold");
-      doc.text("Certificat d'Analyse de Santé", 105, y, { align: "center" });
-      y += 10;
-
-      // Subtitle
-      doc.setFontSize(16);
-      doc.setFont("times", "normal");
-      doc.text("AgriSure AI", 105, y, { align: "center" });
-      y += 15;
-      
-      doc.setLineWidth(0.5);
-      doc.line(20, y - 5, 190, y-5);
-
-      // Report Details in a table-like structure
-      doc.setFontSize(12);
-      doc.setFont("times", "bold");
-      doc.text("ID de l'animal:", 20, y);
-      doc.setFont("times", "normal");
-      doc.text(report.animalId, 70, y);
-      y += 10;
-
-      doc.setFont("times", "bold");
-      doc.text("Nom de l'animal:", 20, y);
-      doc.setFont("times", "normal");
-      doc.text(animalName || 'N/A', 70, y);
-      y += 10;
-
-      doc.setFont("times", "bold");
-      doc.text("État de santé (Gravité):", 20, y);
-      doc.setFont("times", "normal");
-      const healthStatus = report.healthStatus || 'N/A';
-      const isCritical = healthStatus.toLowerCase().includes('critique');
-      doc.setTextColor(isCritical ? '#dc2626' : '#000000');
-      doc.text(healthStatus, 70, y);
-      doc.setTextColor('#000000');
-      y += 10;
-      
-      doc.setFont("times", "bold");
-      doc.text("Urgence d'intervention:", 20, y);
-      doc.setFont("times", "normal");
-      const urgency = report.urgency || 'N/A';
-      doc.text(urgency, 70, y);
-      y += 10;
-
-
-      doc.setFont("times", "bold");
-      doc.text("Assurance déclenchée:", 20, y);
-      doc.setFont("times", "normal");
-      doc.text(report.insuranceTriggered ? 'Oui' : 'Non', 70, y);
-      y += 15;
-
-      doc.line(20, y - 5, 190, y-5);
-      y += 5;
-
-      // Add image
-      doc.addImage(imgData, 'JPEG', 20, y, 60, 60);
-      y += 70;
-
-
-      // Summary
-      doc.setFontSize(16);
-      doc.setFont("times", "bold");
-      doc.text("Résumé", 20, y);
-      y += 8;
-      doc.setFontSize(12);
-      doc.setFont("times", "normal");
-      const summaryLines = doc.splitTextToSize(report.summary, 170);
-      doc.text(summaryLines, 20, y);
-      y += summaryLines.length * 7 + 10;
-
-
-      // Detected Risks / Potential Issues
-      doc.setFontSize(16);
-      doc.setFont("times", "bold");
-      doc.text("Risques et Problèmes Détectés", 20, y);
-      y += 8;
-
-      const issues = report.detectedRisks || [];
-      
-      if (issues.length > 0) {
-          issues.forEach(issue => {
-              if (y > pageHeight - 30) {
-                  doc.addPage();
-                  y = 20;
-              }
-              doc.setFontSize(14);
-              doc.setFont("times", "bold");
-              doc.setTextColor("#dc2626");
-              doc.setCharSpace(0.5);
-              const issueLines = doc.splitTextToSize(`- ${issue}`, 170);
-              doc.textWithLink(issue, 25, y, {}); // Simple text for now
-              y += issueLines.length * 7 + 4;
-          });
-          doc.setTextColor("#000000");
-          doc.setCharSpace(0);
-      } else {
-          doc.setFontSize(12);
-          doc.setFont("times", "normal");
-          doc.text("Aucun problème ou risque spécifique détecté.", 25, y);
-          y += 7;
-      }
-      y += 10;
-
-
-      // Recommendations
-      doc.setFontSize(16);
-      doc.setFont("times", "bold");
-      doc.text("Recommandations", 20, y);
-      y += 8;
-      doc.setFontSize(12);
-      doc.setFont("times", "normal");
-      const recommendationsLines = doc.splitTextToSize(report.recommendations, 170);
-       if (y + recommendationsLines.length * 7 > pageHeight - 30) {
-          doc.addPage();
-          y = 20;
-      }
-      doc.text(recommendationsLines, 20, y);
-      y += recommendationsLines.length * 7 + 10;
-
-      // Detailed Report
-      doc.setFontSize(16);
-      doc.setFont("times", "bold");
-      doc.text("Rapport Détaillé", 20, y);
-      y += 8;
-      doc.setFontSize(12);
-      doc.setFont("times", "normal");
-      const reportLines = doc.splitTextToSize(report.report, 170);
-       if (y + reportLines.length * 7 > pageHeight - 30) {
-          doc.addPage();
-          y = 20;
-      }
-      doc.text(reportLines, 20, y);
-      
-      // Footer
-      const finalPage = doc.getNumberOfPages();
-      for (let i = 1; i <= finalPage; i++) {
-        doc.setPage(i);
-        const pageY = pageHeight - 20;
-        doc.line(20, pageY, 190, pageY);
-        doc.setFontSize(10);
-        doc.setFont("times", "italic");
-        doc.text(`Généré le: ${new Date().toLocaleDateString()}`, 20, pageY + 10);
-        doc.text("Ce rapport est généré par une IA et doit être utilisé à titre indicatif.", 190, pageY + 10, { align: "right" });
-      }
-
-      doc.save(`AgriSure-Certificat-${report.animalId}.pdf`);
+    // We need to shape the data to match AnalysisHistoryItem for the generator function
+    const analysisItem: Omit<AnalysisHistoryItem, 'id' | 'date' | 'recurring'> = {
+        animal: animalName,
+        image: previewUrls[0], // Use the preview URL
+        summary: report.summary,
+        status: report.healthStatus,
+        urgency: report.urgency,
+        recommendations: report.recommendations,
+        report: report.report,
+        detectedRisks: report.detectedRisks,
+        insuranceTriggered: report.insuranceTriggered,
+        animalId: report.animalId,
     };
 
-    // Convert blob URL to base64 data URI
-    fetch(previewUrls[0])
-      .then(response => response.blob())
-      .then(blob => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          addImageToPdf(reader.result as string);
-        };
-        reader.readAsDataURL(blob);
-      });
+    generateCertificatePdf(analysisItem);
   };
 
   const startRecording = async () => {
@@ -458,9 +309,9 @@ export default function HealthReportForm() {
   const stopRecording = () => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
       mediaRecorderRef.current.stop();
-      setIsRecording(false);
        // Stop all media tracks
       mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+      setIsRecording(false);
     }
   };
 
