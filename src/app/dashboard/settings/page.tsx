@@ -45,9 +45,12 @@ import {
 } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useTheme } from 'next-themes';
 
 export default function SettingsPage() {
   const pathname = usePathname();
+  const { theme, setTheme } = useTheme();
+
   return (
     <SidebarProvider>
       <div className="min-h-screen lg:grid lg:grid-cols-[auto_1fr]">
@@ -220,7 +223,11 @@ export default function SettingsPage() {
                       Activez le thème sombre pour une meilleure expérience visuelle la nuit.
                     </p>
                   </div>
-                  <Switch id="dark-mode" />
+                  <Switch
+                    id="dark-mode"
+                    checked={theme === 'dark'}
+                    onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
+                  />
                 </div>
               </CardContent>
             </Card>
