@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   X,
   StopCircle,
+  LifeBuoy,
 } from 'lucide-react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
@@ -595,6 +596,12 @@ export default function HealthReportForm() {
                   </AlertDescription>
                 </Alert>
               </div>
+               {report.healthStatus === 'Critique' && (
+                <Button variant="destructive" className="w-full mt-4" onClick={() => router.push('/insurance')}>
+                  <LifeBuoy className="mr-2 h-4 w-4" />
+                  Demander une couverture d'assurance
+                </Button>
+              )}
             </CardContent>
             <CardFooter>
               <Button variant="outline" className="w-full" onClick={handleDownloadCertificate} disabled={!report}>
