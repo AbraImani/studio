@@ -1,8 +1,7 @@
-
 'use server';
 
-import { db } from '@/lib/firebase';
-import { collection, getDocs, orderBy, query, limit } from 'firebase/firestore';
+import { db, auth } from '@/lib/firebase';
+import { collection, getDocs, orderBy, query, limit, where } from 'firebase/firestore';
 
 export interface AnalysisHistoryItem {
   id: string;
@@ -16,12 +15,23 @@ export interface AnalysisHistoryItem {
   recurring: boolean;
   report: string;
   detectedRisks: string[];
+  insuranceTriggered: boolean;
 }
 
-export async function getAnalysisHistory(): Promise<AnalysisHistoryItem[]> {
+export async function getAnalysisHistory(userId: string): Promise<AnalysisHistoryItem[]> {
+  if (!userId) {
+    console.error("User ID is required to fetch analysis history.");
+    return [];
+  }
+
   try {
     const historyCollection = collection(db, 'analysisHistory');
-    const q = query(historyCollection, orderBy('createdAt', 'desc'), limit(20));
+    const q = query(
+      historyCollection, 
+      where('userId', '==', userId), 
+      orderBy('createdAt', 'desc'), 
+      limit(50)
+    );
     const historySnapshot = await getDocs(q);
 
     if (historySnapshot.empty) {
@@ -42,6 +52,7 @@ export async function getAnalysisHistory(): Promise<AnalysisHistoryItem[]> {
          recurring: data.recurring,
          report: data.report,
          detectedRisks: data.detectedRisks,
+         insuranceTriggered: data.insuranceTriggered || false,
        } as AnalysisHistoryItem;
     });
 
@@ -52,5 +63,3 @@ export async function getAnalysisHistory(): Promise<AnalysisHistoryItem[]> {
     return [];
   }
 }
-
-    

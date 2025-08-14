@@ -29,13 +29,13 @@ import {
   PanelLeft,
   Settings,
   ShieldCheck,
-  Tractor,
   UploadCloud,
   User,
   FileText,
   MapPin,
   Home,
   BarChart3,
+  Loader2,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -54,46 +54,62 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { useEffect, useState } from 'react';
+import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth } from '@/lib/firebase';
 
-const trackingData = [
-  {
-    id: 'Bessie',
-    status: 'En bonne santé',
-    location: 'Ferme principale, Lot A',
-    lastEvent: 'Vêlage',
-    lastEventDate: '2024-07-10',
-  },
-  {
-    id: 'Clara the Cow',
-    status: 'Sous traitement',
-    location: 'Infirmerie',
-    lastEvent: 'Diagnostic (Acariens)',
-    lastEventDate: '2024-06-20',
-  },
-  {
-    id: 'Shaun',
-    status: 'En bonne santé',
-    location: 'Pâturage Est',
-    lastEvent: 'Vente',
-    lastEventDate: '2024-05-15',
-  },
-  {
-    id: 'G-23-Crop',
-    status: 'Phase de maturation',
-    location: 'Champ G-23',
-    lastEvent: 'Analyse (Stress hydrique léger)',
-    lastEventDate: '2024-07-12',
-  },
-];
+interface TrackedItem {
+  id: string;
+  name: string;
+  status: 'Léger' | 'Modéré' | 'Critique';
+  lastEvent: string;
+  lastEventDate: string;
+}
 
 const statusColors: { [key: string]: string } = {
-  'En bonne santé': 'bg-green-100 text-green-800',
-  'Sous traitement': 'bg-orange-100 text-orange-800',
-  'Phase de maturation': 'bg-blue-100 text-blue-800',
+  'Léger': 'bg-green-100 text-green-800',
+  'Modéré': 'bg-orange-100 text-orange-800',
+  'Critique': 'bg-red-100 text-red-800',
 };
 
 export default function AgriTrackingPage() {
   const pathname = usePathname();
+  const [user, loadingAuth] = useAuthState(auth);
+  const [trackingData, setTrackingData] = useState<TrackedItem[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
+
+  useEffect(() => {
+    async function fetchTrackingData() {
+      if (user) {
+        setLoadingData(true);
+        const history = await getAnalysisHistory(user.uid);
+        
+        // Create a map to store the most recent analysis for each animal
+        const latestAnalyses = new Map<string, AnalysisHistoryItem>();
+        for (const item of history) {
+          if (!latestAnalyses.has(item.animal)) {
+            latestAnalyses.set(item.animal, item);
+          }
+        }
+        
+        const trackedItems: TrackedItem[] = Array.from(latestAnalyses.values()).map(item => ({
+            id: item.animal,
+            name: item.animal,
+            status: item.status,
+            lastEvent: `Analyse (${item.status})`,
+            lastEventDate: item.date,
+        }));
+
+        setTrackingData(trackedItems);
+        setLoadingData(false);
+      } else if (!loadingAuth) {
+        setLoadingData(false);
+      }
+    }
+    fetchTrackingData();
+  }, [user, loadingAuth]);
+
   return (
     <SidebarProvider>
       <div className="min-h-screen lg:grid lg:grid-cols-[auto_1fr]">
@@ -241,12 +257,21 @@ export default function AgriTrackingPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
+                {loadingAuth || loadingData ? (
+                  <div className="flex items-center justify-center h-48">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  </div>
+                ) : trackingData.length === 0 ? (
+                  <div className="text-center text-muted-foreground py-12">
+                    <p>Aucun animal ou culture suivi.</p>
+                    <p className="text-sm">Commencez par <Link href="/upload" className="text-primary underline">réaliser une analyse</Link>.</p>
+                  </div>
+                ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>ID</TableHead>
                       <TableHead>Statut</TableHead>
-                      <TableHead>Localisation</TableHead>
                       <TableHead>Dernier Événement</TableHead>
                       <TableHead>Date</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
@@ -255,21 +280,20 @@ export default function AgriTrackingPage() {
                   <TableBody>
                     {trackingData.map((item) => (
                       <TableRow key={item.id}>
-                        <TableCell className="font-medium">{item.id}</TableCell>
+                        <TableCell className="font-medium">{item.name}</TableCell>
                         <TableCell>
                           <Badge className={statusColors[item.status]}>
                             {item.status}
                           </Badge>
                         </TableCell>
-                        <TableCell>{item.location}</TableCell>
                         <TableCell>{item.lastEvent}</TableCell>
                         <TableCell>{item.lastEventDate}</TableCell>
                         <TableCell className="text-right">
-                          <Button variant="outline" size="sm" className="mr-2">
+                          <Button variant="outline" size="sm" className="mr-2" disabled>
                             <MapPin className="mr-2 h-4 w-4" />
                             Voir sur la carte
                           </Button>
-                          <Button variant="outline" size="sm">
+                          <Button variant="outline" size="sm" disabled>
                             <FileText className="mr-2 h-4 w-4" />
                             Certificat de traçabilité
                           </Button>
@@ -278,6 +302,7 @@ export default function AgriTrackingPage() {
                     ))}
                   </TableBody>
                 </Table>
+                )}
               </CardContent>
             </Card>
           </main>

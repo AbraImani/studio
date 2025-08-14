@@ -1,4 +1,3 @@
-
 'use client';
 import {
   SidebarProvider,
@@ -30,11 +29,9 @@ import {
   PanelLeft,
   Settings,
   ShieldCheck,
-  Tractor,
   UploadCloud,
   User,
   FileDown,
-  ChevronDown,
   BarChart3,
   Home,
   Loader2,
@@ -44,19 +41,9 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import {
   LineChart,
   Line,
@@ -76,6 +63,9 @@ import {
 } from '@/components/ui/accordion';
 import React, { useEffect, useState } from 'react';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
+import { Badge } from '@/components/ui/badge';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth } from '@/lib/firebase';
 
 const chartData = [
   { name: 'Jan', Bessie: 2, Clara: 1 },
@@ -95,24 +85,28 @@ const statusColors: { [key: string]: string } = {
 
 export default function HistoryPage() {
   const pathname = usePathname();
+  const [user, loadingAuth] = useAuthState(auth);
   const [analysisHistory, setAnalysisHistory] = useState<AnalysisHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchHistory = async () => {
-      try {
-        const history = await getAnalysisHistory();
-        setAnalysisHistory(history);
-      } catch (error) {
-        console.error("Failed to fetch history", error);
-        // Optionally, show a toast notification to the user
-      } finally {
+      if (user) {
+        try {
+          const history = await getAnalysisHistory(user.uid);
+          setAnalysisHistory(history);
+        } catch (error) {
+          console.error("Failed to fetch history", error);
+        } finally {
+          setLoading(false);
+        }
+      } else if (!loadingAuth) {
         setLoading(false);
       }
     };
 
     fetchHistory();
-  }, []);
+  }, [user, loadingAuth]);
   
   return (
     <SidebarProvider>
@@ -262,7 +256,7 @@ export default function HistoryPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {loading ? (
+                  {loading || loadingAuth ? (
                      <div className="flex items-center justify-center h-48">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                      </div>
@@ -272,7 +266,8 @@ export default function HistoryPage() {
                       <p className="text-sm">Commencez par <Link href="/upload" className="text-primary underline">télécharger un média</Link> pour une analyse.</p>
                     </div>
                   ) : (
-                    <Accordion type="single" collapsible className="w-full">
+                    <Accordion type="single" collapsible className="w-full"
+                      defaultValue={window.location.hash ? window.location.hash.substring(1) : undefined}>
                       {analysisHistory.map((item) => (
                         <AccordionItem value={item.id} key={item.id}>
                           <AccordionTrigger>
@@ -307,7 +302,7 @@ export default function HistoryPage() {
                                   <p><span className='font-semibold'>Résumé :</span> {item.summary}</p>
                                   <p><span className='font-semibold'>Recommandations :</span> {item.recommendations}</p>
                                   <p><span className='font-semibold'>Urgence :</span> {item.urgency}</p>
-                                  <Button variant="outline" size="sm">
+                                  <Button variant="outline" size="sm" disabled>
                                       <FileDown className="mr-2 h-4 w-4" />
                                       Télécharger le rapport
                                   </Button>
@@ -351,5 +346,3 @@ export default function HistoryPage() {
     </SidebarProvider>
   );
 }
-
-    

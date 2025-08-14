@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -68,6 +67,8 @@ import {
 } from 'recharts';
 import React, { useEffect, useState } from 'react';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth } from '@/lib/firebase';
 
 
 const statusColors: { [key: string]: string } = {
@@ -89,23 +90,28 @@ const chartData = [
 
 export default function DashboardPage() {
   const pathname = usePathname();
+  const [user, loadingAuth] = useAuthState(auth);
   const [latestAnalyses, setLatestAnalyses] = useState<AnalysisHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchLatestAnalyses = async () => {
-      try {
-        const history = await getAnalysisHistory();
-        setLatestAnalyses(history.slice(0, 3)); // Get the 3 most recent
-      } catch (error) {
-        console.error("Failed to fetch latest analyses", error);
-      } finally {
+      if (user) {
+        try {
+          const history = await getAnalysisHistory(user.uid);
+          setLatestAnalyses(history.slice(0, 3)); // Get the 3 most recent
+        } catch (error) {
+          console.error("Failed to fetch latest analyses", error);
+        } finally {
+          setLoading(false);
+        }
+      } else if (!loadingAuth) {
         setLoading(false);
       }
     };
 
     fetchLatestAnalyses();
-  }, []);
+  }, [user, loadingAuth]);
 
 
   return (
@@ -299,7 +305,7 @@ export default function DashboardPage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    {loading ? (
+                    {loading || loadingAuth ? (
                       <div className="flex items-center justify-center h-48">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
                       </div>
@@ -330,7 +336,7 @@ export default function DashboardPage() {
                               <TableCell>{item.date}</TableCell>
                               <TableCell className="text-right">
                                   <Button variant="outline" size="sm" asChild>
-                                      <Link href="/history">Voir</Link>
+                                      <Link href={`/history#${item.id}`}>Voir</Link>
                                   </Button>
                               </TableCell>
                             </TableRow>
@@ -371,5 +377,3 @@ export default function DashboardPage() {
     </SidebarProvider>
   );
 }
-
-    
