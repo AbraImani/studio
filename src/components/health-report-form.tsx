@@ -14,6 +14,7 @@ import {
   X,
   StopCircle,
   LifeBuoy,
+  Send,
 } from 'lucide-react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
@@ -32,7 +33,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import type { GenerateHealthReportOutput } from '@/ai/schemas/health-report';
+import type { GenerateHealthReportOutput, GenerateHealthReportInput, ConversationTurn } from '@/ai/schemas/health-report';
 import { generateHealthReport } from '@/ai/flows/generate-health-report';
 import { Separator } from './ui/separator';
 import { Textarea } from './ui/textarea';
@@ -61,9 +62,11 @@ export default function HealthReportForm() {
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   
-  const [report, setReport] = useState<GenerateHealthReportOutput | null>(
-    null
-  );
+  const [report, setReport] = useState<GenerateHealthReportOutput | null>(null);
+  const [conversation, setConversation] = useState<ConversationTurn[]>([]);
+  const [followUpQuestion, setFollowUpQuestion] = useState('');
+  const [isAnswering, setIsAnswering] = useState(false);
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const router = useRouter();
@@ -84,6 +87,7 @@ export default function HealthReportForm() {
       setFiles((prevFiles) => [...prevFiles, ...newFiles]);
       setPreviewUrls((prevUrls) => [...prevUrls, ...newFileUrls]);
       setReport(null);
+      setConversation([]);
     }
   }, [files.length, toast]);
 
@@ -133,17 +137,16 @@ export default function HealthReportForm() {
         userId: user.uid,
         animal: animalName,
         date: new Date().toISOString().split('T')[0],
-        image: mediaUri, // Storing base64 URI, consider Firebase Storage for production
+        image: mediaUri,
         summary: reportData.summary,
         status: reportData.healthStatus,
         urgency: reportData.urgency,
         recommendations: reportData.recommendations,
-        recurring: false, // Default value, can be updated later
+        recurring: false,
         report: reportData.report,
         detectedRisks: reportData.detectedRisks,
         insuranceTriggered: reportData.insuranceTriggered,
         createdAt: serverTimestamp(),
-        // Add fields from GenerateHealthReportOutput to match AnalysisHistoryItem
         animalId: reportData.animalId,
       });
       toast({
@@ -161,108 +164,124 @@ export default function HealthReportForm() {
     }
   };
 
+  const processAndGenerateReport = async (baseInput: Omit<GenerateHealthReportInput, 'conversationHistory'>) => {
+    const result = await generateHealthReport({ ...baseInput, conversationHistory: conversation });
+    setReport(result);
+    // Add AI's main report as the first turn in the conversation
+    const initialReportTurn: ConversationTurn = { role: 'model', content: result.report };
+    setConversation([initialReportTurn]);
+    
+    toast({
+      title: 'Rapport généré',
+      description: 'L\'analyse de santé de votre animal est terminée.',
+    });
+    await saveReportToFirestore(result, baseInput.mediaDataUri);
+  };
+
 
   const handleGenerateReport = async () => {
     if (files.length === 0) {
-       toast({
-        title: 'Fichier manquant',
-        description:
-          'Veuillez télécharger au moins un fichier multimédia.',
-        variant: 'destructive',
-      });
-      return;
+       toast({ title: 'Fichier manquant', description: 'Veuillez télécharger au moins un fichier multimédia.', variant: 'destructive' });
+       return;
     }
     if (!description && !audioBlob) {
-      toast({
-        title: 'Information manquante',
-        description:
-          'Veuillez fournir une description ou un mémo vocal.',
-        variant: 'destructive',
-      });
+      toast({ title: 'Information manquante', description: 'Veuillez fournir une description ou un mémo vocal.', variant: 'destructive' });
       return;
     }
      if (!animalName) {
-      toast({
-        title: 'Nom de l\'animal manquant',
-        description: 'Veuillez sélectionner ou saisir un nom d\'animal.',
-        variant: 'destructive',
-      });
+      toast({ title: 'Nom de l\'animal manquant', description: 'Veuillez sélectionner ou saisir un nom d\'animal.', variant: 'destructive' });
       return;
     }
     if (!user) {
-        toast({
-            title: "Non authentifié",
-            description: "Veuillez vous connecter pour générer un rapport.",
-            variant: "destructive",
-        });
+        toast({ title: "Non authentifié", description: "Veuillez vous connecter pour générer un rapport.", variant: "destructive" });
         return;
     }
 
     setIsLoading(true);
     setReport(null);
+    setConversation([]);
 
     try {
       const reader = new FileReader();
       reader.readAsDataURL(files[0]);
       reader.onload = async () => {
         const mediaDataUri = reader.result as string;
-        let audioDataUri: string | undefined;
-
-        const processReport = async (audioUri?: string) => {
-           const result = await generateHealthReport({
-            mediaDataUri,
-            audioDataUri: audioUri,
-            animalSpecies: 'unknown',
-            farmerId: user.uid,
-            animalName: animalName,
-            description: description,
-            location: location,
-          });
-          setReport(result);
-          toast({
-            title: 'Rapport généré',
-            description: 'L\'analyse de santé de votre animal est terminée.',
-          });
-          await saveReportToFirestore(result, mediaDataUri);
-        }
+        const baseInput = {
+          mediaDataUri,
+          animalSpecies: 'unknown',
+          farmerId: user.uid,
+          animalName: animalName,
+          description: description,
+          location: location,
+        };
 
         if (audioBlob) {
           const audioReader = new FileReader();
           audioReader.readAsDataURL(audioBlob);
           audioReader.onloadend = async () => {
-            audioDataUri = audioReader.result as string;
-            await processReport(audioDataUri);
+            const audioDataUri = audioReader.result as string;
+            await processAndGenerateReport({ ...baseInput, audioDataUri });
           };
-           audioReader.onerror = (error) => {
-            throw new Error('Could not read audio file.');
-          };
+           audioReader.onerror = () => { throw new Error('Could not read audio file.'); };
         } else {
-           await processReport();
+           await processAndGenerateReport(baseInput);
         }
       };
-      reader.onerror = (error) => {
-        throw new Error('Could not read file.');
-      };
+      reader.onerror = () => { throw new Error('Could not read file.'); };
     } catch (error) {
       console.error(error);
-      toast({
-        title: 'L\'analyse a échoué',
-        description:
-          'Une erreur s\'est produite lors de la génération du rapport de santé. Veuillez réessayer.',
-        variant: 'destructive',
-      });
+      toast({ title: 'L\'analyse a échoué', description: 'Une erreur s\'est produite lors de la génération du rapport de santé. Veuillez réessayer.', variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
   };
 
+   const handleFollowUp = async () => {
+    if (!followUpQuestion || !report || !user) return;
+
+    setIsAnswering(true);
+    const userTurn: ConversationTurn = { role: 'user', content: followUpQuestion };
+    const newConversationHistory = [...conversation, userTurn];
+    setConversation(newConversationHistory);
+    setFollowUpQuestion('');
+
+    try {
+        const mediaDataUri = previewUrls.length > 0 ? previewUrls[0] : '';
+        const baseInput: GenerateHealthReportInput = {
+            mediaDataUri,
+            animalSpecies: 'unknown',
+            farmerId: user.uid,
+            animalName: animalName,
+            description: description,
+            location: location,
+            conversationHistory: newConversationHistory,
+        };
+
+        // We call the same flow, but this time it will act on the conversation
+        const result = await generateHealthReport(baseInput);
+        
+        const modelTurn: ConversationTurn = { role: 'model', content: result.report };
+        setConversation(prev => [...prev, modelTurn]);
+        
+        // Optionally update the main report display with the latest info
+        setReport(prev => prev ? { ...prev, report: result.report } : result);
+
+    } catch (error) {
+        console.error("Error during follow-up:", error);
+        toast({ title: "Erreur", description: "Impossible d'obtenir une réponse de l'IA.", variant: "destructive" });
+        // Optionally remove the user's question if the API call fails
+        setConversation(conversation);
+    } finally {
+        setIsAnswering(false);
+    }
+  };
+
+
   const handleDownloadCertificate = () => {
     if (!report) return;
-
-    // We need to shape the data to match AnalysisHistoryItem for the generator function
     const analysisItem: Omit<AnalysisHistoryItem, 'id' | 'date' | 'recurring'> = {
         animal: animalName,
-        image: previewUrls[0], // Use the preview URL
+        image: previewUrls[0],
         summary: report.summary,
         status: report.healthStatus,
         urgency: report.urgency,
@@ -272,7 +291,6 @@ export default function HealthReportForm() {
         insuranceTriggered: report.insuranceTriggered,
         animalId: report.animalId,
     };
-
     generateCertificatePdf(analysisItem);
   };
 
@@ -299,19 +317,14 @@ export default function HealthReportForm() {
 
     } catch (err) {
       console.error("Erreur au démarrage de l'enregistrement:", err);
-      toast({
-        title: "Erreur d'enregistrement",
-        description: "Impossible de démarrer l'enregistrement. Veuillez vérifier les autorisations du microphone.",
-        variant: "destructive",
-      });
+      toast({ title: "Erreur d'enregistrement", description: "Impossible de démarrer l'enregistrement. Veuillez vérifier les autorisations du microphone.", variant: "destructive" });
     }
   };
 
   const stopRecording = () => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
       mediaRecorderRef.current.stop();
-       // Stop all media tracks
-      mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+       mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
       setIsRecording(false);
     }
   };
@@ -326,25 +339,18 @@ export default function HealthReportForm() {
 
   const getUrgencyColorClass = (urgency: 'Léger' | 'Modéré' | 'Critique' | undefined) => {
     switch (urgency) {
-      case 'Léger':
-        return 'bg-green-100 text-green-800 border-green-300';
-      case 'Modéré':
-        return 'bg-orange-100 text-orange-800 border-orange-300';
-      case 'Critique':
-        return 'bg-red-100 text-red-800 border-red-300';
-      default:
-        return 'bg-gray-100 text-gray-800 border-gray-300';
+      case 'Léger': return 'bg-green-100 text-green-800 border-green-300';
+      case 'Modéré': return 'bg-orange-100 text-orange-800 border-orange-300';
+      case 'Critique': return 'bg-red-100 text-red-800 border-red-300';
+      default: return 'bg-gray-100 text-gray-800 border-gray-300';
     }
   };
   
-    const getUrgencyTextColorClass = (urgency: 'Non urgente' | 'Recommandée' | 'Urgente' | undefined) => {
+  const getUrgencyTextColorClass = (urgency: 'Non urgente' | 'Recommandée' | 'Urgente' | undefined) => {
     switch (urgency) {
-      case 'Urgente':
-        return 'text-red-600 font-bold';
-      case 'Recommandée':
-        return 'text-orange-600 font-bold';
-      default:
-        return 'text-green-600';
+      case 'Urgente': return 'text-red-600 font-bold';
+      case 'Recommandée': return 'text-orange-600 font-bold';
+      default: return 'text-green-600';
     }
   };
 
@@ -394,10 +400,7 @@ export default function HealthReportForm() {
                         variant="destructive"
                         size="icon"
                         className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeFile(index);
-                        }}
+                        onClick={(e) => { e.stopPropagation(); removeFile(index); }}
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -543,19 +546,9 @@ export default function HealthReportForm() {
                 <div className="flex flex-wrap gap-2">
                   {report.detectedRisks.length > 0 ? (
                     report.detectedRisks.map((risk, index) => (
-                      <Badge
-                        key={index}
-                        variant="secondary"
-                        className="text-sm"
-                      >
-                        {risk}
-                      </Badge>
+                      <Badge key={index} variant="secondary" className="text-sm">{risk}</Badge>
                     ))
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      Aucun risque détecté.
-                    </p>
-                  )}
+                  ) : ( <p className="text-sm text-muted-foreground">Aucun risque détecté.</p> )}
                 </div>
               </div>
 
@@ -574,20 +567,36 @@ export default function HealthReportForm() {
               </div>
 
               <Separator />
+               <div className="space-y-4">
+                  <h4 className="font-semibold text-lg">Discussion avec l'IA</h4>
+                  <div className="space-y-4 max-h-64 overflow-y-auto pr-4">
+                      {conversation.slice(1).map((turn, index) => (
+                          <div key={index} className={cn("p-3 rounded-lg", turn.role === 'user' ? 'bg-muted' : 'bg-primary/10')}>
+                              <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">{turn.content}</p>
+                          </div>
+                      ))}
+                  </div>
+                  <div className="flex items-center gap-2">
+                      <Input
+                          placeholder="Posez une question sur ce rapport..."
+                          value={followUpQuestion}
+                          onChange={(e) => setFollowUpQuestion(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && !isAnswering && handleFollowUp()}
+                          disabled={isAnswering}
+                      />
+                      <Button onClick={handleFollowUp} disabled={isAnswering || !followUpQuestion}>
+                          {isAnswering ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                      </Button>
+                  </div>
+              </div>
+
+              <Separator />
               <div>
                 <h4 className="font-semibold text-lg mb-2">Statut de l'assurance</h4>
-                <Alert
-                  variant={report.insuranceTriggered ? 'destructive' : 'default'}
-                >
-                  {report.insuranceTriggered ? (
-                    <AlertCircle className="h-4 w-4" />
-                  ) : (
-                    <CheckCircle2 className="h-4 w-4 text-green-600" />
-                  )}
+                <Alert variant={report.insuranceTriggered ? 'destructive' : 'default'}>
+                  {report.insuranceTriggered ? ( <AlertCircle className="h-4 w-4" /> ) : ( <CheckCircle2 className="h-4 w-4 text-green-600" /> )}
                   <AlertTitle>
-                    {report.insuranceTriggered
-                      ? 'Demande d\'assurance déclenchée'
-                      : 'Aucune demande déclenchée'}
+                    {report.insuranceTriggered ? 'Demande d\'assurance déclenchée' : 'Aucune demande déclenchée'}
                   </AlertTitle>
                   <AlertDescription>
                     {report.insuranceTriggered
@@ -622,3 +631,5 @@ export default function HealthReportForm() {
     </div>
   );
 }
+
+    

@@ -9,6 +9,13 @@
 
 import {z} from 'genkit';
 
+export const ConversationTurnSchema = z.object({
+  role: z.enum(['user', 'model']),
+  content: z.string(),
+});
+export type ConversationTurn = z.infer<typeof ConversationTurnSchema>;
+
+
 export const GenerateHealthReportInputSchema = z.object({
   mediaDataUri: z
     .string()
@@ -21,13 +28,14 @@ export const GenerateHealthReportInputSchema = z.object({
   location: z.string().optional().describe('The geographical location to provide climate context.'),
   description: z.string().optional().describe("A text description of the animal's condition or behavior."),
   audioDataUri: z.string().optional().describe("A voice memo with additional details, as a data URI."),
+  conversationHistory: z.array(ConversationTurnSchema).optional().describe("History of the conversation so far."),
 });
 export type GenerateHealthReportInput = z.infer<typeof GenerateHealthReportInputSchema>;
 
 export const GenerateHealthReportOutputSchema = z.object({
   animalId: z.string().describe('A unique ID assigned to the animal/crop.'),
   healthStatus: z.enum(['Léger', 'Modéré', 'Critique']).describe('Overall health status (severity level).'),
-  report: z.string().describe('A detailed health report for the animal.'),
+  report: z.string().describe('A detailed health report for the animal, or the answer to a follow-up question.'),
   summary: z.string().describe("A clear summary of the analysis."),
   detectedRisks: z.array(z.string()).describe("A list of detected risks, diseases, or deficiencies."),
   recommendations: z.string().describe("Specific recommendations for action, including treatment, dosage, and application period if applicable."),
@@ -35,3 +43,5 @@ export const GenerateHealthReportOutputSchema = z.object({
   insuranceTriggered: z.boolean().describe('Whether an insurance claim was automatically triggered.'),
 });
 export type GenerateHealthReportOutput = z.infer<typeof GenerateHealthReportOutputSchema>;
+
+    
