@@ -39,19 +39,19 @@ import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   name: z.string().min(2, {
-    message: 'Name must be at least 2 characters.',
+    message: 'Le nom doit contenir au moins 2 caractères.',
   }),
   email: z.string().email({
-    message: 'Please enter a valid email address.',
+    message: 'Veuillez saisir une adresse e-mail valide.',
   }),
   phone: z.string().min(10, {
-    message: 'Please enter a valid phone number.',
+    message: 'Veuillez saisir un numéro de téléphone valide.',
   }),
   password: z.string().min(8, {
-    message: 'Password must be at least 8 characters.',
+    message: 'Le mot de passe doit contenir au moins 8 caractères.',
   }),
   role: z.enum(['farmer', 'insurer', 'buyer'], {
-    required_error: 'You need to select a role.',
+    required_error: 'Vous devez sélectionner un rôle.',
   }),
 });
 
@@ -108,9 +108,9 @@ export default function SignupPage() {
           <div className="flex justify-center">
             <Logo className="h-12 w-auto" />
           </div>
-          <CardTitle className="font-headline text-3xl">Create an Account</CardTitle>
+          <CardTitle className="font-headline text-3xl">Créer un compte</CardTitle>
           <CardDescription>
-            Join AgriSure AI to start monitoring your livestock.
+            Rejoignez AgriSure AI pour commencer le suivi de votre exploitation.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -121,9 +121,9 @@ export default function SignupPage() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Full Name</FormLabel>
+                    <FormLabel>Nom complet</FormLabel>
                     <FormControl>
-                      <Input placeholder="John Doe" {...field} />
+                      <Input placeholder="Jean Dupont" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -136,7 +136,7 @@ export default function SignupPage() {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="john.doe@example.com" {...field} />
+                      <Input placeholder="jean.dupont@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -147,9 +147,9 @@ export default function SignupPage() {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone Number</FormLabel>
+                    <FormLabel>Numéro de téléphone</FormLabel>
                     <FormControl>
-                      <Input placeholder="+1 234 567 890" {...field} />
+                      <Input placeholder="+33 6 12 34 56 78" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -160,7 +160,7 @@ export default function SignupPage() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>Mot de passe</FormLabel>
                     <FormControl>
                       <Input type="password" placeholder="••••••••" {...field} />
                     </FormControl>
@@ -173,17 +173,17 @@ export default function SignupPage() {
                 name="role"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>I am a...</FormLabel>
+                    <FormLabel>Je suis un...</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select your role" />
+                          <SelectValue placeholder="Sélectionnez votre rôle" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="farmer">Farmer</SelectItem>
-                        <SelectItem value="insurer">Insurer</SelectItem>
-                        <SelectItem value="buyer">Buyer</SelectItem>
+                        <SelectItem value="farmer">Agriculteur / Éleveur</SelectItem>
+                        <SelectItem value="insurer">Assureur</SelectItem>
+                        <SelectItem value="buyer">Acheteur</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -191,14 +191,14 @@ export default function SignupPage() {
                 )}
               />
               <Button type="submit" className="w-full !mt-6" disabled={form.formState.isSubmitting}>
-                 {form.formState.isSubmitting ? 'Création du compte...' : 'Create Account'}
+                 {form.formState.isSubmitting ? 'Création du compte...' : 'Créer un compte'}
               </Button>
             </form>
           </Form>
           <div className="mt-4 text-center text-sm">
-            Already have an account?{' '}
+            Vous avez déjà un compte ?{' '}
             <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
-              Log in
+              Se connecter
             </Link>
           </div>
         </CardContent>

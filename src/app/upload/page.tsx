@@ -1,3 +1,4 @@
+
 'use client';
 import HealthReportForm from '@/components/health-report-form';
 import {
@@ -55,34 +56,34 @@ export default function UploadPage() {
           <SidebarContent className="p-2">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={pathname === '/dashboard'} tooltip="Dashboard">
+                <SidebarMenuButton asChild isActive={pathname === '/dashboard'} tooltip="Tableau de bord">
                   <Link href="/dashboard">
                     <Home />
-                    <span>Dashboard</span>
+                    <span>Tableau de bord</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={pathname === '/upload'} tooltip="Upload & Analysis">
+                <SidebarMenuButton asChild isActive={pathname === '/upload'} tooltip="Upload & Analyse">
                   <Link href="/upload">
                     <UploadCloud />
-                    <span>Upload & Analysis</span>
+                    <span>Upload & Analyse</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
                <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={pathname === '/history'} tooltip="History">
+                <SidebarMenuButton asChild isActive={pathname === '/history'} tooltip="Historique">
                    <Link href="/history">
                     <History />
-                    <span>History</span>
+                    <span>Historique</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
                  <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={pathname === '/dashboard/statistics'} tooltip="Statistics">
+                <SidebarMenuButton asChild isActive={pathname === '/dashboard/statistics'} tooltip="Statistiques">
                    <Link href="/dashboard/statistics">
                     <BarChart3 />
-                    <span>Statistics</span>
+                    <span>Statistiques</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -95,10 +96,10 @@ export default function UploadPage() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={pathname === '/insurance'} tooltip="Insurance">
+                <SidebarMenuButton asChild isActive={pathname === '/insurance'} tooltip="Assurance">
                   <Link href="/insurance">
                     <LifeBuoy />
-                    <span>Insurance</span>
+                    <span>Assurance</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -107,26 +108,26 @@ export default function UploadPage() {
           <SidebarFooter className="p-2">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Settings">
+                <SidebarMenuButton asChild tooltip="Paramètres">
                   <Link href="/dashboard/settings">
                     <Settings />
-                    <span>Settings</span>
+                    <span>Paramètres</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Logout">
+                <SidebarMenuButton asChild tooltip="Déconnexion">
                   <Link href="/login">
                     <LogOut />
-                    <span>Logout</span>
+                    <span>Déconnexion</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarTrigger asChild>
-                  <SidebarMenuButton tooltip="Collapse menu">
+                  <SidebarMenuButton tooltip="Réduire le menu">
                     <PanelLeft />
-                    <span>Collapse menu</span>
+                    <span>Réduire le menu</span>
                   </SidebarMenuButton>
                 </SidebarTrigger>
               </SidebarMenuItem>
@@ -162,25 +163,25 @@ export default function UploadPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuLabel>Mon Compte</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                  <DropdownMenuItem asChild>
                     <Link href="/dashboard/profile">
                         <User className="mr-2 h-4 w-4" />
-                        <span>Profile</span>
+                        <span>Profil</span>
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                     <Link href="/dashboard/settings">
                         <Settings className="mr-2 h-4 w-4" />
-                        <span>Settings</span>
+                        <span>Paramètres</span>
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link href="/login">
                     <LogOut className="mr-2 h-4 w-4" />
-                    <span>Log out</span>
+                    <span>Se déconnecter</span>
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>

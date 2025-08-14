@@ -44,7 +44,7 @@ import { type AnalysisHistoryItem } from '@/services/historyService';
 
 const animals = [
   { value: 'bessie', label: 'Bessie' },
-  { value: 'clara', label: 'Clara the Cow' },
+  { value: 'clara', label: 'Clara la Vache' },
   { value: 'shaun', label: 'Shaun' },
 ];
 
@@ -73,8 +73,8 @@ export default function HealthReportForm() {
       const newFiles = Array.from(selectedFiles);
       if (files.length + newFiles.length > 20) {
         toast({
-          title: 'Maximum files exceeded',
-          description: 'You can upload a maximum of 20 images.',
+          title: 'Maximum de fichiers atteint',
+          description: 'Vous ne pouvez téléverser que 20 fichiers maximum.',
           variant: 'destructive',
         });
         return;

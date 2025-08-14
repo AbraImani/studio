@@ -31,10 +31,10 @@ import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   email: z.string().email({
-    message: 'Please enter a valid email address.',
+    message: 'Veuillez saisir une adresse e-mail valide.',
   }),
   password: z.string().min(1, {
-    message: 'Password is required.',
+    message: 'Le mot de passe est requis.',
   }),
 });
 
@@ -74,9 +74,9 @@ export default function LoginPage() {
             <div className="flex justify-center">
                 <Logo className="h-12 w-auto" />
             </div>
-          <CardTitle className="font-headline text-3xl">Welcome Back</CardTitle>
+          <CardTitle className="font-headline text-3xl">Ravi de vous revoir</CardTitle>
           <CardDescription>
-            Enter your credentials to access your account
+            Entrez vos identifiants pour accéder à votre compte
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -89,7 +89,7 @@ export default function LoginPage() {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="farmer@example.com" {...field} />
+                      <Input placeholder="agriculteur@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -100,7 +100,7 @@ export default function LoginPage() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>Mot de passe</FormLabel>
                     <FormControl>
                       <Input type="password" placeholder="••••••••" {...field} />
                     </FormControl>
@@ -109,7 +109,7 @@ export default function LoginPage() {
                         href="#"
                         className="text-sm text-muted-foreground hover:text-primary"
                       >
-                        Forgot your password?
+                        Mot de passe oublié ?
                       </Link>
                     </div>
                     <FormMessage />
@@ -117,14 +117,14 @@ export default function LoginPage() {
                 )}
               />
               <Button type="submit" className="w-full !mt-6" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? 'Connexion en cours...' : 'Login'}
+                {form.formState.isSubmitting ? 'Connexion en cours...' : 'Se connecter'}
               </Button>
             </form>
           </Form>
            <div className="mt-4 text-center text-sm">
-            Don&apos;t have an account?{' '}
+            Vous n'avez pas de compte ?{' '}
             <Link href="/signup" className="font-semibold text-primary underline-offset-4 hover:underline">
-              Sign up
+              S'inscrire
             </Link>
           </div>
         </CardContent>
