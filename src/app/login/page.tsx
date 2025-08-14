@@ -1,9 +1,12 @@
+
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -23,6 +26,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
+import { auth } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   email: z.string().email({
@@ -34,6 +39,8 @@ const formSchema = z.object({
 });
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -42,11 +49,22 @@ export default function LoginPage() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // TODO: Implement JWT authentication
-    console.log(values);
-    // Redirect to dashboard on successful login
-    window.location.href = '/dashboard';
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    try {
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      toast({
+        title: 'Connexion réussie',
+        description: 'Bienvenue sur votre tableau de bord.',
+      });
+      router.push('/dashboard');
+    } catch (error: any) {
+      console.error('Authentication error:', error);
+      toast({
+        title: 'Erreur de connexion',
+        description: "L'email ou le mot de passe est incorrect. Veuillez réessayer.",
+        variant: 'destructive',
+      });
+    }
   }
 
   return (
@@ -98,8 +116,8 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full !mt-6">
-                Login
+              <Button type="submit" className="w-full !mt-6" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? 'Connexion en cours...' : 'Login'}
               </Button>
             </form>
           </Form>

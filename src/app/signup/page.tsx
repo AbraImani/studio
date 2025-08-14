@@ -1,9 +1,13 @@
+
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -30,6 +34,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
+import { auth, db } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   name: z.string().min(2, {
@@ -50,6 +56,8 @@ const formSchema = z.object({
 });
 
 export default function SignupPage() {
+  const router = useRouter();
+  const { toast } = useToast();
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -60,11 +68,37 @@ export default function SignupPage() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // TODO: Implement user creation
-    console.log(values);
-     // Redirect to dashboard on successful signup
-    window.location.href = '/';
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+
+      // Store user information in Firestore
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        name: values.name,
+        email: values.email,
+        phone: values.phone,
+        role: values.role,
+        createdAt: new Date(),
+      });
+
+      toast({
+        title: 'Compte créé avec succès !',
+        description: "Vous allez être redirigé vers la page de connexion.",
+      });
+
+      router.push('/login');
+    } catch (error: any) {
+      console.error('Signup error:', error);
+      toast({
+        title: 'Erreur d\'inscription',
+        description: error.message.includes('auth/email-already-in-use')
+          ? 'Cet email est déjà utilisé. Veuillez en choisir un autre.'
+          : 'Une erreur est survenue. Veuillez réessayer.',
+        variant: 'destructive',
+      });
+    }
   }
 
   return (
@@ -156,8 +190,8 @@ export default function SignupPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full !mt-6">
-                Create Account
+              <Button type="submit" className="w-full !mt-6" disabled={form.formState.isSubmitting}>
+                 {form.formState.isSubmitting ? 'Création du compte...' : 'Create Account'}
               </Button>
             </form>
           </Form>

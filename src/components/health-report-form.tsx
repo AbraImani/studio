@@ -38,7 +38,8 @@ import { Separator } from './ui/separator';
 import { Textarea } from './ui/textarea';
 import { Combobox } from './ui/combobox';
 import { cn } from '@/lib/utils';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
+import { useAuthState } from 'react-firebase-hooks/auth';
 
 const animals = [
   { value: 'bessie', label: 'Bessie' },
@@ -64,6 +65,7 @@ export default function HealthReportForm() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const router = useRouter();
+  const [user] = useAuthState(auth);
 
   const handleFiles = useCallback((selectedFiles: FileList | null) => {
     if (selectedFiles) {
@@ -120,8 +122,13 @@ export default function HealthReportForm() {
   };
 
   const saveReportToFirestore = async (reportData: GenerateHealthReportOutput, mediaUri: string) => {
+    if (!user) {
+       toast({ title: "Non authentifié", description: "Vous devez être connecté pour sauvegarder un rapport.", variant: "destructive" });
+       return;
+    }
     try {
       await addDoc(collection(db, "analysisHistory"), {
+        userId: user.uid,
         animal: animalName,
         date: new Date().toISOString().split('T')[0],
         image: mediaUri, // Storing base64 URI, consider Firebase Storage for production
@@ -178,6 +185,14 @@ export default function HealthReportForm() {
       });
       return;
     }
+    if (!user) {
+        toast({
+            title: "Non authentifié",
+            description: "Veuillez vous connecter pour générer un rapport.",
+            variant: "destructive",
+        });
+        return;
+    }
 
     setIsLoading(true);
     setReport(null);
@@ -194,7 +209,7 @@ export default function HealthReportForm() {
             mediaDataUri,
             audioDataUri: audioUri,
             animalSpecies: 'unknown',
-            farmerId: 'farmer-123',
+            farmerId: user.uid,
             animalName: animalName,
             description: description,
             location: location,
@@ -749,5 +764,3 @@ export default function HealthReportForm() {
     </div>
   );
 }
-
-    
