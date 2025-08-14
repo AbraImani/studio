@@ -1,3 +1,4 @@
+
 'use client';
 import {
   SidebarProvider,
@@ -109,7 +110,10 @@ export default function HistoryPage() {
   const healthEvolutionData = useMemo(() => {
     const dataByAnimal: { [animal: string]: { date: string; severity: number }[] } = {};
     
-    analysisHistory.forEach(item => {
+    // Reverse history to process from oldest to newest for chart
+    const sortedHistory = [...analysisHistory].reverse();
+
+    sortedHistory.forEach(item => {
       if (!dataByAnimal[item.animal]) {
         dataByAnimal[item.animal] = [];
       }
@@ -119,7 +123,8 @@ export default function HistoryPage() {
       });
     });
 
-    const dates = [...new Set(analysisHistory.map(item => item.date))].sort();
+    const dates = [...new Set(sortedHistory.map(item => item.date))].sort();
+    
     const chartData = dates.map(date => {
       const entry: { name: string; [key: string]: any } = { name: format(new Date(date), 'dd/MM') };
       Object.keys(dataByAnimal).forEach(animal => {
@@ -390,3 +395,5 @@ export default function HistoryPage() {
     </SidebarProvider>
   );
 }
+
+    

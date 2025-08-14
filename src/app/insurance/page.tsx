@@ -1,3 +1,4 @@
+
 'use client';
 import {
   SidebarProvider,
@@ -53,6 +54,7 @@ import { useEffect, useState } from 'react';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const insurancePlans = [
   {
@@ -367,3 +369,5 @@ export default function InsurancePage() {
     </SidebarProvider>
   );
 }
+
+    

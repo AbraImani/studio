@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -70,6 +71,7 @@ import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/history
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { format, subMonths, startOfMonth } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
 
 
 const statusColors: { [key: string]: string } = {
@@ -298,7 +300,7 @@ export default function DashboardPage() {
                         <Tractor className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{loading ? <Skeleton className="h-8 w-16" /> : stats?.totalAnalyses}</div>
+                        {loading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats?.totalAnalyses}</div>}
                         <p className="text-xs text-muted-foreground">Total sur la période</p>
                     </CardContent>
                 </Card>
@@ -308,8 +310,8 @@ export default function DashboardPage() {
                         <CheckCircle className="h-4 w-4 text-green-500" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{loading ? <Skeleton className="h-8 w-16" /> : stats?.sains}</div>
-                        <p className="text-xs text-muted-foreground">{loading ? <Skeleton className="h-4 w-24" /> : `${stats?.pourcentageSains}% du total`}</p>
+                        {loading ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats?.sains}</div>}
+                        {loading ? <Skeleton className="h-4 w-24" /> : <p className="text-xs text-muted-foreground">{`${stats?.pourcentageSains}% du total`}</p>}
                     </CardContent>
                 </Card>
                  <Card>
@@ -318,7 +320,7 @@ export default function DashboardPage() {
                         <AlertCircle className="h-4 w-4 text-red-500" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{loading ? <Skeleton className="h-8 w-8" /> : stats?.alertesActives}</div>
+                        {loading ? <Skeleton className="h-8 w-8" /> : <div className="text-2xl font-bold">{stats?.alertesActives}</div>}
                         <p className="text-xs text-muted-foreground">Diagnostics "Critique"</p>
                     </CardContent>
                 </Card>
@@ -421,3 +423,5 @@ export default function DashboardPage() {
     </SidebarProvider>
   );
 }
+
+    
