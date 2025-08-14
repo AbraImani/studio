@@ -57,7 +57,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <Image
-                src="https://images.unsplash.com/photo-1620912189839-8581b2a953a5?q=80&w=600&h=400&fit=crop"
+                src="https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=600&h=400&fit=crop"
                 width="600"
                 height="400"
                 alt="Hero"
@@ -157,7 +157,7 @@ export default function LandingPage() {
                         </ul>
                     </div>
                      <Image
-                        src="https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=600&h=600&fit=crop"
+                        src="https://images.unsplash.com/photo-1499529112087-7cb3b7226cd2?q=80&w=600&h=600&fit=crop"
                         width="600"
                         height="600"
                         alt="Feature"
