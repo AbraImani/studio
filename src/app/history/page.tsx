@@ -278,8 +278,8 @@ export default function HistoryPage() {
                           <AccordionTrigger>
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between w-full pr-4 gap-2">
                               <div className='flex items-center gap-4'>
-                                  <span className="font-bold">{item.id}</span>
-                                  <span className="text-muted-foreground hidden md:inline">{item.animal}</span>
+                                  <span className="font-bold">{item.animal}</span>
+                                  <span className="text-muted-foreground hidden md:inline">{item.id}</span>
                               </div>
                               <div className='flex items-center gap-2 sm:gap-4'>
                                   <Badge className={statusColors[item.status]}>
@@ -351,3 +351,5 @@ export default function HistoryPage() {
     </SidebarProvider>
   );
 }
+
+    

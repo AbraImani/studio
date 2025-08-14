@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, getDocs, orderBy, query } from 'firebase/firestore';
+import { collection, getDocs, orderBy, query, limit } from 'firebase/firestore';
 
 export interface AnalysisHistoryItem {
   id: string;
@@ -14,18 +14,17 @@ export interface AnalysisHistoryItem {
   urgency: 'Non urgente' | 'Recommandée' | 'Urgente';
   recommendations: string;
   recurring: boolean;
+  report: string;
+  detectedRisks: string[];
 }
 
 export async function getAnalysisHistory(): Promise<AnalysisHistoryItem[]> {
   try {
     const historyCollection = collection(db, 'analysisHistory');
-    const q = query(historyCollection, orderBy('date', 'desc'));
+    const q = query(historyCollection, orderBy('createdAt', 'desc'), limit(20));
     const historySnapshot = await getDocs(q);
 
     if (historySnapshot.empty) {
-      console.log('No analysis history found. Seeding with initial data...');
-      // This is where you might want to seed your database in a real app
-      // For this demo, we'll return an empty array if it's empty.
       return [];
     }
     
@@ -41,6 +40,8 @@ export async function getAnalysisHistory(): Promise<AnalysisHistoryItem[]> {
          urgency: data.urgency,
          recommendations: data.recommendations,
          recurring: data.recurring,
+         report: data.report,
+         detectedRisks: data.detectedRisks,
        } as AnalysisHistoryItem;
     });
 
@@ -51,3 +52,5 @@ export async function getAnalysisHistory(): Promise<AnalysisHistoryItem[]> {
     return [];
   }
 }
+
+    

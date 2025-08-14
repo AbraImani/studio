@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useCallback } from 'react';
@@ -14,6 +15,8 @@ import {
   StopCircle,
 } from 'lucide-react';
 import { jsPDF } from "jspdf";
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -33,15 +36,9 @@ import type { GenerateHealthReportOutput } from '@/ai/schemas/health-report';
 import { generateHealthReport } from '@/ai/flows/generate-health-report';
 import { Separator } from './ui/separator';
 import { Textarea } from './ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import { Combobox } from './ui/combobox';
+import { cn } from '@/lib/utils';
+import { db } from '@/lib/firebase';
 
 const animals = [
   { value: 'bessie', label: 'Bessie' },
@@ -66,6 +63,7 @@ export default function HealthReportForm() {
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const router = useRouter();
 
   const handleFiles = useCallback((selectedFiles: FileList | null) => {
     if (selectedFiles) {
@@ -121,6 +119,38 @@ export default function HealthReportForm() {
     handleFiles(e.dataTransfer.files);
   };
 
+  const saveReportToFirestore = async (reportData: GenerateHealthReportOutput, mediaUri: string) => {
+    try {
+      await addDoc(collection(db, "analysisHistory"), {
+        animal: animalName,
+        date: new Date().toISOString().split('T')[0],
+        image: mediaUri, // Storing base64 URI, consider Firebase Storage for production
+        summary: reportData.summary,
+        status: reportData.healthStatus,
+        urgency: reportData.urgency,
+        recommendations: reportData.recommendations,
+        recurring: false, // Default value, can be updated later
+        report: reportData.report,
+        detectedRisks: reportData.detectedRisks,
+        insuranceTriggered: reportData.insuranceTriggered,
+        createdAt: serverTimestamp(),
+      });
+      toast({
+        title: "Rapport sauvegardé",
+        description: "Le rapport d'analyse a été sauvegardé dans l'historique.",
+      });
+       setTimeout(() => router.push('/history'), 2000);
+    } catch (e) {
+      console.error("Error adding document: ", e);
+       toast({
+        title: "Erreur de sauvegarde",
+        description: "Impossible de sauvegarder le rapport dans la base de données.",
+        variant: "destructive",
+      });
+    }
+  };
+
+
   const handleGenerateReport = async () => {
     if (files.length === 0) {
        toast({
@@ -154,7 +184,6 @@ export default function HealthReportForm() {
 
     try {
       const reader = new FileReader();
-      // For simplicity, we'll use the first file for the report generation
       reader.readAsDataURL(files[0]);
       reader.onload = async () => {
         const mediaDataUri = reader.result as string;
@@ -175,6 +204,7 @@ export default function HealthReportForm() {
             title: 'Rapport généré',
             description: 'L\'analyse de santé de votre animal est terminée.',
           });
+          await saveReportToFirestore(result, mediaDataUri);
         }
 
         if (audioBlob) {
@@ -587,7 +617,7 @@ export default function HealthReportForm() {
 
       <div className="lg:sticky top-8">
         <CardTitle className="font-headline text-2xl mb-4">Résultats de l'analyse</CardTitle>
-        {isLoading && (
+        {isLoading && !report && (
           <div className="flex h-full min-h-[500px] flex-col items-center justify-center rounded-lg border border-dashed bg-card p-8 text-center">
             <HeartPulse className="h-16 w-16 animate-pulse text-primary" />
             <h3 className="mt-4 font-headline text-2xl">
@@ -719,3 +749,5 @@ export default function HealthReportForm() {
     </div>
   );
 }
+
+    
