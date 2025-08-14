@@ -35,6 +35,7 @@ import {
   Tractor,
   BarChartHorizontal,
   AlertTriangle,
+  Activity,
 } from 'lucide-react';
 import {
   Card,
@@ -53,10 +54,11 @@ import {
 } from '@/components/ui/table';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { getAllFarmersWithStats, type FarmerProfile } from '@/services/insurerService';
 import { Badge } from '@/components/ui/badge';
 import { useRouter } from 'next/navigation';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AssureurDashboardPage() {
     const [user, loadingAuth] = useAuthState(auth);
@@ -73,6 +75,14 @@ export default function AssureurDashboardPage() {
         }
         fetchFarmers();
     }, []);
+
+    const stats = useMemo(() => {
+        if (loadingData) return null;
+        const totalFarmers = farmers.length;
+        const totalAnalyses = farmers.reduce((sum, farmer) => sum + farmer.analysisCount, 0);
+        const totalCriticalAlerts = farmers.reduce((sum, farmer) => sum + farmer.criticalAlerts, 0);
+        return { totalFarmers, totalAnalyses, totalCriticalAlerts };
+    }, [farmers, loadingData]);
 
 
   if (loadingAuth) {
@@ -180,7 +190,39 @@ export default function AssureurDashboardPage() {
               </DropdownMenuContent>
             </DropdownMenu>
           </header>
-          <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
+          <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95 space-y-8">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Agriculteurs Assurés</CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        {loadingData ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats?.totalFarmers}</div>}
+                        <p className="text-xs text-muted-foreground">Total des clients actifs</p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Analyses Réalisées</CardTitle>
+                        <Activity className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        {loadingData ? <Skeleton className="h-8 w-16" /> : <div className="text-2xl font-bold">{stats?.totalAnalyses}</div>}
+                        <p className="text-xs text-muted-foreground">Dans tout le portefeuille</p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Alertes Critiques Actives</CardTitle>
+                        <AlertTriangle className="h-4 w-4 text-red-500" />
+                    </CardHeader>
+                    <CardContent>
+                        {loadingData ? <Skeleton className="h-8 w-8" /> : <div className="text-2xl font-bold">{stats?.totalCriticalAlerts}</div>}
+                        <p className="text-xs text-muted-foreground">Exploitations à risque élevé</p>
+                    </CardContent>
+                </Card>
+            </div>
             <Card>
               <CardHeader>
                 <CardTitle>Suivi des Exploitations</CardTitle>
