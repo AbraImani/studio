@@ -69,6 +69,7 @@ import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { format } from 'date-fns';
 import { generateCertificatePdf } from '@/lib/pdfGenerator';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const statusToSeverity = {
   'Léger': 1,
@@ -248,7 +249,7 @@ export default function HistoryPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src="https://placehold.co/100x100.png" alt="@farmer" data-ai-hint="farmer avatar" />
+                    <AvatarImage src="https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=100&h=100&fit=crop" alt="@farmer" data-ai-hint="farmer avatar" />
                     <AvatarFallback>F</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
@@ -290,8 +291,10 @@ export default function HistoryPage() {
                 </CardHeader>
                 <CardContent>
                   {loading || loadingAuth ? (
-                     <div className="flex items-center justify-center h-48">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                     <div className="space-y-4">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
                      </div>
                   ) : analysisHistory.length === 0 ? (
                     <div className="text-center text-muted-foreground py-12">
@@ -359,9 +362,7 @@ export default function HistoryPage() {
                 <CardContent>
                   <div className="w-full h-[300px]">
                     {loading ? (
-                      <div className="flex items-center justify-center h-full">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                      </div>
+                      <Skeleton className="h-full w-full" />
                     ) : healthEvolutionData.chartData.length > 0 ? (
                       <ResponsiveContainer>
                         <LineChart data={healthEvolutionData.chartData}>

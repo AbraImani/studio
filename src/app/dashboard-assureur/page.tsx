@@ -169,7 +169,7 @@ export default function AssureurDashboardPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="Assureur" data-ai-hint="insurance agent avatar" />
+                    <AvatarImage src="https://images.unsplash.com/photo-1579621970588-a35d0e7ab952?q=80&w=100&h=100&fit=crop" alt="Assureur" data-ai-hint="insurance agent avatar" />
                     <AvatarFallback>AS</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
@@ -201,6 +201,7 @@ export default function AssureurDashboardPage() {
             </DropdownMenu>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95 space-y-8">
+           <div className="max-w-7xl mx-auto space-y-8">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -242,52 +243,55 @@ export default function AssureurDashboardPage() {
               </CardHeader>
               <CardContent>
                 {loadingData ? (
-                   <div className="flex items-center justify-center h-48">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
+                   <div className="space-y-2">
+                     {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+                   </div>
                 ) : farmers.length === 0 ? (
                   <div className="text-center text-muted-foreground py-12">
                      <p>Aucun agriculteur trouvé.</p>
                      <p className="text-sm">De nouveaux agriculteurs apparaîtront ici lorsqu'ils s'inscriront.</p>
                   </div>
                 ) : (
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead><Users className="inline-block mr-2 h-4 w-4"/>Agriculteur</TableHead>
-                            <TableHead><Tractor className="inline-block mr-2 h-4 w-4"/>Type d'élevage</TableHead>
-                            <TableHead><MapPin className="inline-block mr-2 h-4 w-4"/>Localisation</TableHead>
-                             <TableHead className="text-center"><BarChartHorizontal className="inline-block mr-2 h-4 w-4"/>Analyses</TableHead>
-                             <TableHead className="text-center"><AlertTriangle className="inline-block mr-2 h-4 w-4"/>Alertes Critiques</TableHead>
-                            <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {farmers.map(farmer => (
-                            <TableRow key={farmer.uid}>
-                                <TableCell className="font-medium">{farmer.name}</TableCell>
-                                <TableCell>{farmer.typeElevage || 'N/A'}</TableCell>
-                                <TableCell>{farmer.localisation || 'N/A'}</TableCell>
-                                <TableCell className="text-center">{farmer.analysisCount}</TableCell>
-                                <TableCell className="text-center">
-                                    {farmer.criticalAlerts > 0 ? (
-                                        <Badge variant="destructive">{farmer.criticalAlerts}</Badge>
-                                    ) : (
-                                        <Badge variant="secondary">{farmer.criticalAlerts}</Badge>
-                                    )}
-                                </TableCell>
-                                <TableCell className="text-right">
-                                    <Button variant="outline" size="sm" onClick={() => router.push(`/dashboard-assureur/dossier/${farmer.uid}`)}>
-                                      Voir le dossier
-                                    </Button>
-                                </TableCell>
+                <div className="overflow-x-auto">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead><Users className="inline-block mr-2 h-4 w-4"/>Agriculteur</TableHead>
+                                <TableHead><Tractor className="inline-block mr-2 h-4 w-4"/>Type d'élevage</TableHead>
+                                <TableHead><MapPin className="inline-block mr-2 h-4 w-4"/>Localisation</TableHead>
+                                <TableHead className="text-center"><BarChartHorizontal className="inline-block mr-2 h-4 w-4"/>Analyses</TableHead>
+                                <TableHead className="text-center"><AlertTriangle className="inline-block mr-2 h-4 w-4"/>Alertes Critiques</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {farmers.map(farmer => (
+                                <TableRow key={farmer.uid}>
+                                    <TableCell className="font-medium">{farmer.name}</TableCell>
+                                    <TableCell>{farmer.typeElevage || 'N/A'}</TableCell>
+                                    <TableCell>{farmer.localisation || 'N/A'}</TableCell>
+                                    <TableCell className="text-center">{farmer.analysisCount}</TableCell>
+                                    <TableCell className="text-center">
+                                        {farmer.criticalAlerts > 0 ? (
+                                            <Badge variant="destructive">{farmer.criticalAlerts}</Badge>
+                                        ) : (
+                                            <Badge variant="secondary">{farmer.criticalAlerts}</Badge>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        <Button variant="outline" size="sm" onClick={() => router.push(`/dashboard-assureur/dossier/${farmer.uid}`)}>
+                                        Voir le dossier
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
                 )}
               </CardContent>
             </Card>
+           </div>
           </main>
         </div>
       </div>

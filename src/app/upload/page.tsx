@@ -153,7 +153,7 @@ export default function UploadPage() {
                 >
                   <Avatar>
                     <AvatarImage
-                      src="https://placehold.co/100x100.png"
+                      src="https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=100&h=100&fit=crop"
                       alt="@farmer"
                       data-ai-hint="farmer avatar"
                     />

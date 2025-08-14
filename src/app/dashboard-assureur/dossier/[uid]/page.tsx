@@ -50,6 +50,7 @@ import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { generateCertificatePdf } from '@/lib/pdfGenerator';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const statusColors: { [key: string]: string } = {
   Léger: 'bg-green-100 text-green-800',
@@ -174,7 +175,7 @@ export default function FarmerDetailPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt="Assureur" data-ai-hint="insurance agent avatar" />
+                    <AvatarImage src="https://images.unsplash.com/photo-1579621970588-a35d0e7ab952?q=80&w=100&h=100&fit=crop" alt="Assureur" data-ai-hint="insurance agent avatar" />
                     <AvatarFallback>AS</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
@@ -206,6 +207,7 @@ export default function FarmerDetailPage() {
             </DropdownMenu>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95 space-y-8">
+           <div className="max-w-7xl mx-auto space-y-8">
             <Card>
               <CardHeader className="flex flex-row items-center gap-4">
                  <Avatar className="h-16 w-16">
@@ -286,6 +288,7 @@ export default function FarmerDetailPage() {
                   )}
                 </CardContent>
             </Card>
+           </div>
           </main>
         </div>
       </div>

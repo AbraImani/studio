@@ -57,7 +57,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <Image
-                src="https://placehold.co/600x400.png"
+                src="https://images.unsplash.com/photo-1620912189839-8581b2a953a5?q=80&w=600&h=400&fit=crop"
                 width="600"
                 height="400"
                 alt="Hero"
@@ -157,7 +157,7 @@ export default function LandingPage() {
                         </ul>
                     </div>
                      <Image
-                        src="https://placehold.co/600x600.png"
+                        src="https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=600&h=600&fit=crop"
                         width="600"
                         height="600"
                         alt="Feature"

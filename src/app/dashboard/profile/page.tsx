@@ -261,7 +261,7 @@ export default function ProfilePage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src={user?.photoURL || `https://placehold.co/100x100.png`} alt={userProfile?.name || ''} data-ai-hint="farmer avatar"/>
+                    <AvatarImage src={user?.photoURL || `https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=100&h=100&fit=crop`} alt={userProfile?.name || ''} data-ai-hint="farmer avatar"/>
                     <AvatarFallback>{userProfile ? getInitials(userProfile.name) : 'U'}</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
@@ -292,7 +292,8 @@ export default function ProfilePage() {
               </DropdownMenuContent>
             </DropdownMenu>
           </header>
-          <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95 space-y-8">
+          <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
+           <div className="max-w-4xl mx-auto space-y-8">
             <Card>
               <CardHeader>
                 <CardTitle>Profil Utilisateur</CardTitle>
@@ -303,7 +304,7 @@ export default function ProfilePage() {
               <CardContent className="space-y-6">
                  <div className="flex items-center gap-4">
                   <Avatar className="h-20 w-20">
-                    <AvatarImage src={user?.photoURL || "https://placehold.co/100x100.png"} alt={userProfile?.name || ''} data-ai-hint="farmer avatar" />
+                    <AvatarImage src={user?.photoURL || "https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=100&h=100&fit=crop"} alt={userProfile?.name || ''} data-ai-hint="farmer avatar" />
                     <AvatarFallback>{userProfile ? getInitials(userProfile.name) : 'U'}</AvatarFallback>
                   </Avatar>
                    <Button variant="outline" disabled>Changer la photo</Button>
@@ -436,6 +437,7 @@ export default function ProfilePage() {
                  </div>
               </CardContent>
             </Card>
+           </div>
           </main>
         </div>
       </div>

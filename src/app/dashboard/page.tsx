@@ -261,7 +261,7 @@ export default function DashboardPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src="https://placehold.co/100x100.png" alt="@farmer" data-ai-hint="farmer avatar" />
+                    <AvatarImage src="https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=100&h=100&fit=crop" alt="@farmer" data-ai-hint="farmer avatar" />
                     <AvatarFallback>F</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
@@ -336,7 +336,7 @@ export default function DashboardPage() {
                 </Card>
              </div>
              
-             <div className="grid gap-8 md:grid-cols-2">
+             <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[2fr_3fr]">
                 <Card>
                   <CardHeader>
                     <CardTitle>Dernières Analyses</CardTitle>
@@ -346,8 +346,10 @@ export default function DashboardPage() {
                   </CardHeader>
                   <CardContent>
                     {loading || loadingAuth ? (
-                      <div className="flex items-center justify-center h-48">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                      <div className="space-y-4">
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
                       </div>
                     ) : latestAnalyses.length === 0 ? (
                       <div className="text-center text-muted-foreground py-12">
@@ -397,7 +399,7 @@ export default function DashboardPage() {
                   <div className="w-full h-[300px]">
                      {loading ? (
                         <div className="flex items-center justify-center h-full">
-                          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                           <Skeleton className="w-full h-full" />
                         </div>
                       ) : (
                         <ResponsiveContainer>
@@ -423,5 +425,3 @@ export default function DashboardPage() {
     </SidebarProvider>
   );
 }
-
-    

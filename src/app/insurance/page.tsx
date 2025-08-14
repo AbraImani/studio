@@ -234,7 +234,7 @@ export default function InsurancePage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src="https://placehold.co/100x100.png" alt="@farmer" data-ai-hint="farmer avatar"/>
+                    <AvatarImage src="https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=100&h=100&fit=crop" alt="@farmer" data-ai-hint="farmer avatar"/>
                     <AvatarFallback>F</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
@@ -337,9 +337,10 @@ export default function InsurancePage() {
                     </CardHeader>
                     <CardContent>
                     {loading ? (
-                        <div className="flex items-center justify-center h-24">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                        </div>
+                       <div className="space-y-4">
+                         <Skeleton className="h-16 w-full" />
+                         <Skeleton className="h-16 w-full" />
+                       </div>
                     ) : claims.length > 0 ? (
                         <ul className="space-y-4">
                             {claims.map(claim => (
