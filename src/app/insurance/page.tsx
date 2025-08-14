@@ -245,7 +245,7 @@ export default function InsurancePage() {
                       <AlertCircle className="h-4 w-4" />
                       <AlertTitle>Risque Élevé Détecté</AlertTitle>
                       <AlertDescription>
-                      <div className="flex justify-between items-center">
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                         <p>Infestation potentielle d'acariens sur "Clara the Cow".</p>
                         <Button size="sm">Souscrire au plan recommandé</Button>
                       </div>
@@ -292,12 +292,12 @@ export default function InsurancePage() {
                 <CardContent>
                     <ul className="space-y-4">
                        {claims.map(claim => (
-                           <li key={claim.id} className="flex items-center justify-between p-4 border rounded-lg">
+                           <li key={claim.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-4">
                                <div>
                                    <p className="font-bold">{claim.id} - {claim.animalId}</p>
                                    <p className="text-sm text-muted-foreground">{claim.reason}</p>
                                </div>
-                               <div className="text-right">
+                               <div className="text-left sm:text-right">
                                     <Badge variant={claim.status === 'Approuvée' ? 'default' : 'secondary'}>{claim.status}</Badge>
                                     <p className="font-semibold">{claim.amount}</p>
                                     <p className="text-sm text-muted-foreground">{claim.date}</p>

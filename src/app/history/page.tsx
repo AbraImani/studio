@@ -279,12 +279,12 @@ export default function HistoryPage() {
                     {analysisHistory.map((item) => (
                       <AccordionItem value={item.id} key={item.id}>
                         <AccordionTrigger>
-                          <div className="flex items-center justify-between w-full pr-4">
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between w-full pr-4 gap-2">
                             <div className='flex items-center gap-4'>
                                 <span className="font-bold">{item.id}</span>
-                                <span className="text-muted-foreground">{item.animal}</span>
+                                <span className="text-muted-foreground hidden md:inline">{item.animal}</span>
                             </div>
-                            <div className='flex items-center gap-4'>
+                            <div className='flex items-center gap-2 sm:gap-4'>
                                 <Badge className={statusColors[item.status]}>
                                 {item.status}
                                 </Badge>
@@ -301,11 +301,12 @@ export default function HistoryPage() {
                                     alt={`Analyse de ${item.animal}`}
                                     width={400}
                                     height={300}
-                                    className="rounded-lg object-cover"
+                                    className="rounded-lg object-cover w-full"
                                     data-ai-hint="animal analysis"
                                 />
                              </div>
                              <div className='md:col-span-2 space-y-3'>
+                                <p><span className='font-semibold'>Animal:</span> {item.animal}</p>
                                 <p><span className='font-semibold'>Résumé :</span> {item.summary}</p>
                                 <p><span className='font-semibold'>Recommandations :</span> {item.recommendations}</p>
                                 <p><span className='font-semibold'>Urgence :</span> {item.urgency}</p>

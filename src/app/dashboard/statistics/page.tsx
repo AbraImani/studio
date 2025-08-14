@@ -224,8 +224,8 @@ export default function StatisticsPage() {
                   Visualisez la santé de votre troupeau au fil du temps.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="grid gap-8 md:grid-cols-2">
-                <div>
+              <CardContent className="grid gap-8 lg:grid-cols-2">
+                <div className='flex flex-col'>
                   <h3 className="font-semibold mb-4 text-center">Diagnostics Mensuels</h3>
                    <ResponsiveContainer width="100%" height={300}>
                     <BarChart data={barChartData}>
@@ -240,7 +240,7 @@ export default function StatisticsPage() {
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                 <div>
+                 <div className='flex flex-col'>
                   <h3 className="font-semibold mb-4 text-center">Répartition Globale de la Santé</h3>
                     <ResponsiveContainer width="100%" height={300}>
                         <PieChart>
