@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -42,6 +43,7 @@ import {
   CheckCircle,
   AlertCircle,
   TrendingUp,
+  Loader2,
 } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -64,30 +66,9 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+import React, { useEffect, useState } from 'react';
+import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
 
-const latestAnalyses = [
-  {
-    id: 'REP-001',
-    animal: 'Bessie',
-    date: '2024-07-15',
-    status: 'Modéré',
-    summary: 'Signes de déshydratation...',
-  },
-   {
-    id: 'REP-003',
-    animal: 'Clara the Cow',
-    date: '2024-06-20',
-    status: 'Critique',
-    summary: 'Infestation d\'acariens...',
-  },
-  {
-    id: 'G-23-Crop',
-    animal: 'Champ G-23',
-    date: '2024-07-12',
-    status: 'Léger',
-    summary: 'Stress hydrique léger...',
-  },
-];
 
 const statusColors: { [key: string]: string } = {
   Léger: 'bg-green-100 text-green-800',
@@ -108,6 +89,24 @@ const chartData = [
 
 export default function DashboardPage() {
   const pathname = usePathname();
+  const [latestAnalyses, setLatestAnalyses] = useState<AnalysisHistoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchLatestAnalyses = async () => {
+      try {
+        const history = await getAnalysisHistory();
+        setLatestAnalyses(history.slice(0, 3)); // Get the 3 most recent
+      } catch (error) {
+        console.error("Failed to fetch latest analyses", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLatestAnalyses();
+  }, []);
+
 
   return (
     <SidebarProvider>
@@ -300,34 +299,45 @@ export default function DashboardPage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Animal/Culture</TableHead>
-                          <TableHead>Statut</TableHead>
-                          <TableHead>Date</TableHead>
-                           <TableHead className="text-right">Action</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {latestAnalyses.map((item) => (
-                          <TableRow key={item.id}>
-                            <TableCell className="font-medium">{item.animal}</TableCell>
-                            <TableCell>
-                              <Badge className={statusColors[item.status]}>
-                                {item.status}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>{item.date}</TableCell>
-                            <TableCell className="text-right">
-                                <Button variant="outline" size="sm" asChild>
-                                    <Link href="/history">Voir</Link>
-                                </Button>
-                            </TableCell>
+                    {loading ? (
+                      <div className="flex items-center justify-center h-48">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                      </div>
+                    ) : latestAnalyses.length === 0 ? (
+                      <div className="text-center text-muted-foreground py-12">
+                         <p>Aucune analyse trouvée.</p>
+                         <p className="text-sm">Commencez par <Link href="/upload" className="text-primary underline">télécharger un média</Link>.</p>
+                      </div>
+                    ) : (
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Animal/Culture</TableHead>
+                            <TableHead>Statut</TableHead>
+                            <TableHead>Date</TableHead>
+                             <TableHead className="text-right">Action</TableHead>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                        </TableHeader>
+                        <TableBody>
+                          {latestAnalyses.map((item) => (
+                            <TableRow key={item.id}>
+                              <TableCell className="font-medium">{item.animal}</TableCell>
+                              <TableCell>
+                                <Badge className={statusColors[item.status]}>
+                                  {item.status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>{item.date}</TableCell>
+                              <TableCell className="text-right">
+                                  <Button variant="outline" size="sm" asChild>
+                                      <Link href="/history">Voir</Link>
+                                  </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )}
                   </CardContent>
                 </Card>
                 <Card>
@@ -361,3 +371,5 @@ export default function DashboardPage() {
     </SidebarProvider>
   );
 }
+
+    
