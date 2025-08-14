@@ -8,6 +8,7 @@ import type { UserProfile } from './userService';
 
 export interface ForSaleAnimal extends AnalysisHistoryItem {
     farmerLocation: string;
+    farmerEmail: string;
 }
 
 export async function listAnimalForSale(analysisId: string, price: number) {
@@ -43,7 +44,7 @@ export async function getAnimalsForSale(): Promise<ForSaleAnimal[]> {
         ...(doc.data() as Omit<AnalysisHistoryItem, 'id'> & { userId: string })
     }));
 
-    // 2. Get all users to map farmer location
+    // 2. Get all users to map farmer location and email
     const usersCollection = collection(db, 'users');
     const usersSnapshot = await getDocs(usersCollection);
     const usersMap = new Map(usersSnapshot.docs.map(d => [d.id, d.data() as UserProfile]));
@@ -53,9 +54,10 @@ export async function getAnimalsForSale(): Promise<ForSaleAnimal[]> {
         const farmer = usersMap.get(item.userId);
         return {
             ...item,
-            farmerLocation: farmer?.localisation || 'N/A'
+            farmerLocation: farmer?.localisation || 'N/A',
+            farmerEmail: farmer?.email || '',
         } as ForSaleAnimal;
-    });
+    }).filter(item => item.farmerEmail); // Ensure we only show items where we can contact the farmer
 
     return results;
   } catch (error) {

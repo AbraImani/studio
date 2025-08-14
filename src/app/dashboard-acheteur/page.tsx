@@ -34,6 +34,7 @@ import {
   HeartPulse,
   MapPin,
   FileText,
+  Mail,
 } from 'lucide-react';
 import {
   Card,
@@ -225,10 +226,16 @@ export default function AcheteurDashboardPage() {
                                     </TableCell>
                                     <TableCell>{animal.farmerLocation}</TableCell>
                                     <TableCell className="text-right font-semibold">${animal.price}</TableCell>
-                                    <TableCell className="text-right">
+                                    <TableCell className="text-right space-x-2">
                                         <Button variant="outline" size="sm" onClick={() => generateCertificatePdf(animal)}>
                                             <FileText className="mr-2 h-4 w-4" />
-                                            Voir le rapport
+                                            Rapport
+                                        </Button>
+                                        <Button asChild variant="default" size="sm">
+                                            <a href={`mailto:${animal.farmerEmail}?subject=Intérêt pour votre animal: ${animal.animal}`}>
+                                                <Mail className="mr-2 h-4 w-4" />
+                                                Contacter
+                                            </a>
                                         </Button>
                                     </TableCell>
                                 </TableRow>
