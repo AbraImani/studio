@@ -1,3 +1,4 @@
+
 'use client';
 import {
   SidebarProvider,
@@ -271,74 +272,76 @@ export default function StatisticsPage() {
               </DropdownMenuContent>
             </DropdownMenu>
           </header>
-          <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95 space-y-8">
-            <Card>
-              <CardHeader>
-                <CardTitle>Statistiques d'Analyse</CardTitle>
-                <CardDescription>
-                  Visualisez la santé de votre troupeau au fil du temps.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-8 lg:grid-cols-2">
-                <div className='flex flex-col'>
-                  <h3 className="font-semibold mb-4 text-center">Diagnostics Mensuels</h3>
-                    {loading ? (
-                       <div className="flex items-center justify-center h-[300px]">
-                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                       </div>
-                     ) : chartData && chartData.barChartData.length > 0 ? (
-                       <ResponsiveContainer width="100%" height={300}>
-                        <BarChart data={chartData.barChartData}>
-                          <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="month" />
-                          <YAxis />
-                          <Tooltip />
-                          <Legend />
-                          <Bar dataKey="saines" stackId="a" fill="#22c55e" name="Saines" />
-                          <Bar dataKey="modérées" stackId="a" fill="#f97316" name="Modérées" />
-                          <Bar dataKey="critiques" stackId="a" fill="#ef4444" name="Critiques" />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    ) : (
-                      <div className="flex items-center justify-center h-[300px] text-muted-foreground">
-                        <p>Pas assez de données pour afficher ce graphique.</p>
-                      </div>
-                    )}
-                </div>
-                 <div className='flex flex-col'>
-                  <h3 className="font-semibold mb-4 text-center">Répartition Globale de la Santé</h3>
-                    {loading ? (
-                      <div className="flex items-center justify-center h-[300px]">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                      </div>
-                    ) : chartData && chartData.pieChartData.length > 0 ? (
-                      <ResponsiveContainer width="100%" height={300}>
-                          <PieChart>
-                            <Pie
-                              data={chartData.pieChartData}
-                              cx="50%"
-                              cy="50%"
-                              labelLine={false}
-                              outerRadius={80}
-                              dataKey="value"
-                              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                            >
-                               {chartData.pieChartData.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={entry.fill} />
-                              ))}
-                            </Pie>
+          <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
+             <div className="mx-auto max-w-7xl">
+                <Card>
+                <CardHeader>
+                    <CardTitle>Statistiques d'Analyse</CardTitle>
+                    <CardDescription>
+                    Visualisez la santé de votre troupeau au fil du temps.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-8 lg:grid-cols-2">
+                    <div className='flex flex-col'>
+                    <h3 className="font-semibold mb-4 text-center">Diagnostics Mensuels</h3>
+                        {loading ? (
+                        <div className="flex items-center justify-center h-[300px]">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        </div>
+                        ) : chartData && chartData.barChartData.length > 0 ? (
+                        <ResponsiveContainer width="100%" height={300}>
+                            <BarChart data={chartData.barChartData}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="month" />
+                            <YAxis />
                             <Tooltip />
                             <Legend />
-                          </PieChart>
-                      </ResponsiveContainer>
-                     ) : (
-                      <div className="flex items-center justify-center h-[300px] text-muted-foreground">
-                        <p>Pas assez de données pour afficher ce graphique.</p>
-                      </div>
-                    )}
-                </div>
-              </CardContent>
-            </Card>
+                            <Bar dataKey="saines" stackId="a" fill="#22c55e" name="Saines" />
+                            <Bar dataKey="modérées" stackId="a" fill="#f97316" name="Modérées" />
+                            <Bar dataKey="critiques" stackId="a" fill="#ef4444" name="Critiques" />
+                            </BarChart>
+                        </ResponsiveContainer>
+                        ) : (
+                        <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+                            <p>Pas assez de données pour afficher ce graphique.</p>
+                        </div>
+                        )}
+                    </div>
+                    <div className='flex flex-col'>
+                    <h3 className="font-semibold mb-4 text-center">Répartition Globale de la Santé</h3>
+                        {loading ? (
+                        <div className="flex items-center justify-center h-[300px]">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        </div>
+                        ) : chartData && chartData.pieChartData.length > 0 ? (
+                        <ResponsiveContainer width="100%" height={300}>
+                            <PieChart>
+                                <Pie
+                                data={chartData.pieChartData}
+                                cx="50%"
+                                cy="50%"
+                                labelLine={false}
+                                outerRadius={80}
+                                dataKey="value"
+                                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                                >
+                                {chartData.pieChartData.map((entry, index) => (
+                                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                                ))}
+                                </Pie>
+                                <Tooltip />
+                                <Legend />
+                            </PieChart>
+                        </ResponsiveContainer>
+                        ) : (
+                        <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+                            <p>Pas assez de données pour afficher ce graphique.</p>
+                        </div>
+                        )}
+                    </div>
+                </CardContent>
+                </Card>
+            </div>
           </main>
         </div>
       </div>

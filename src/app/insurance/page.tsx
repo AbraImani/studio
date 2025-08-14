@@ -265,109 +265,109 @@ export default function InsurancePage() {
               </DropdownMenuContent>
             </DropdownMenu>
           </header>
-          <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95 space-y-8">
-            {loading ? (
-                 <Card>
+          <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
+             <div className="space-y-8 max-w-7xl mx-auto">
+                {loading ? (
+                    <Card>
+                        <CardHeader>
+                            <Skeleton className="h-6 w-1/2" />
+                            <Skeleton className="h-4 w-3/4 mt-2" />
+                        </CardHeader>
+                        <CardContent>
+                            <Skeleton className="h-16 w-full" />
+                        </CardContent>
+                    </Card>
+                ) : highRiskAnimal && (
+                <Card>
                     <CardHeader>
-                        <Skeleton className="h-6 w-1/2" />
-                        <Skeleton className="h-4 w-3/4 mt-2" />
+                        <CardTitle>Alerte d'Assurance</CardTitle>
+                        <CardDescription>
+                            Suite à la dernière analyse, un risque élevé a été détecté pour "{highRiskAnimal.animal}". Nous vous recommandons de souscrire une assurance adaptée.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
-                         <Skeleton className="h-16 w-full" />
+                        <Alert variant="destructive">
+                            <AlertCircle className="h-4 w-4" />
+                            <AlertTitle>Risque Élevé Détecté</AlertTitle>
+                            <AlertDescription>
+                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                            <p>{highRiskAnimal.detectedRisks.join(', ')} sur "{highRiskAnimal.animal}".</p>
+                            <Button size="sm">Souscrire au plan recommandé</Button>
+                            </div>
+                            </AlertDescription>
+                        </Alert>
                     </CardContent>
                 </Card>
-            ) : highRiskAnimal && (
-              <Card>
-                  <CardHeader>
-                      <CardTitle>Alerte d'Assurance</CardTitle>
-                      <CardDescription>
-                          Suite à la dernière analyse, un risque élevé a été détecté pour "{highRiskAnimal.animal}". Nous vous recommandons de souscrire une assurance adaptée.
-                      </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                      <Alert variant="destructive">
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertTitle>Risque Élevé Détecté</AlertTitle>
-                        <AlertDescription>
-                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                          <p>{highRiskAnimal.detectedRisks.join(', ')} sur "{highRiskAnimal.animal}".</p>
-                          <Button size="sm">Souscrire au plan recommandé</Button>
-                        </div>
-                        </AlertDescription>
-                      </Alert>
-                  </CardContent>
-              </Card>
-            )}
+                )}
 
-            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-              {insurancePlans.map((plan) => (
-                <Card key={plan.name} className={`flex flex-col ${plan.recommended ? 'border-primary border-2 shadow-lg' : ''}`}>
-                    {plan.recommended && <Badge className="w-fit self-start -mt-3 ml-4">Recommandé</Badge>}
-                  <CardHeader>
-                    <CardTitle>{plan.name}</CardTitle>
-                    <CardDescription>{plan.description}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex-grow">
-                    <ul className="space-y-2 text-sm">
-                      {plan.features.map((feature) => (
-                        <li key={feature} className="flex items-center">
-                          <CheckCircle className="h-4 w-4 mr-2 text-green-500" />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                  <CardFooter className="flex flex-col items-start gap-4">
-                     <p className="text-2xl font-bold font-headline">{plan.price}</p>
-                     <Button className="w-full" variant={plan.recommended ? 'default' : 'outline'}>
-                      Choisir ce plan
-                    </Button>
-                  </CardFooter>
-                </Card>
-              ))}
-            </div>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Suivi des Réclamations</CardTitle>
-                    <CardDescription>
-                       Gérez et suivez l'état de vos réclamations d'assurance.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {loading ? (
-                    <div className="flex items-center justify-center h-24">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    </div>
-                  ) : claims.length > 0 ? (
-                      <ul className="space-y-4">
-                        {claims.map(claim => (
-                            <li key={claim.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-4">
-                                <div>
-                                    <p className="font-bold">{claim.id} - {claim.animalId}</p>
-                                    <p className="text-sm text-muted-foreground">{claim.reason}</p>
-                                </div>
-                                <div className="text-left sm:text-right">
-                                      <Badge variant={claim.status === 'Approuvée' ? 'default' : 'secondary'}>{claim.status}</Badge>
-                                      <p className="font-semibold">{claim.amount}</p>
-                                      <p className="text-sm text-muted-foreground">{claim.date}</p>
-                                </div>
+                <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+                {insurancePlans.map((plan) => (
+                    <Card key={plan.name} className={`flex flex-col ${plan.recommended ? 'border-primary border-2 shadow-lg' : ''}`}>
+                        {plan.recommended && <Badge className="w-fit self-start -mt-3 ml-4">Recommandé</Badge>}
+                    <CardHeader>
+                        <CardTitle>{plan.name}</CardTitle>
+                        <CardDescription>{plan.description}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-grow">
+                        <ul className="space-y-2 text-sm">
+                        {plan.features.map((feature) => (
+                            <li key={feature} className="flex items-center">
+                            <CheckCircle className="h-4 w-4 mr-2 text-green-500" />
+                            {feature}
                             </li>
                         ))}
-                      </ul>
-                  ) : (
-                    <div className="text-center text-muted-foreground py-12">
-                      <p>Aucune réclamation d'assurance n'a été déclenchée.</p>
-                      <p className="text-sm">Les réclamations sont automatiquement créées lorsque l'IA détecte un problème critique.</p>
-                    </div>
-                  )}
-                </CardContent>
-            </Card>
+                        </ul>
+                    </CardContent>
+                    <CardFooter className="flex flex-col items-start gap-4">
+                        <p className="text-2xl font-bold font-headline">{plan.price}</p>
+                        <Button className="w-full" variant={plan.recommended ? 'default' : 'outline'}>
+                        Choisir ce plan
+                        </Button>
+                    </CardFooter>
+                    </Card>
+                ))}
+                </div>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Suivi des Réclamations</CardTitle>
+                        <CardDescription>
+                        Gérez et suivez l'état de vos réclamations d'assurance.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                    {loading ? (
+                        <div className="flex items-center justify-center h-24">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        </div>
+                    ) : claims.length > 0 ? (
+                        <ul className="space-y-4">
+                            {claims.map(claim => (
+                                <li key={claim.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-4">
+                                    <div>
+                                        <p className="font-bold">{claim.id} - {claim.animalId}</p>
+                                        <p className="text-sm text-muted-foreground">{claim.reason}</p>
+                                    </div>
+                                    <div className="text-left sm:text-right">
+                                        <Badge variant={claim.status === 'Approuvée' ? 'default' : 'secondary'}>{claim.status}</Badge>
+                                        <p className="font-semibold">{claim.amount}</p>
+                                        <p className="text-sm text-muted-foreground">{claim.date}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <div className="text-center text-muted-foreground py-12">
+                        <p>Aucune réclamation d'assurance n'a été déclenchée.</p>
+                        <p className="text-sm">Les réclamations sont automatiquement créées lorsque l'IA détecte un problème critique.</p>
+                        </div>
+                    )}
+                    </CardContent>
+                </Card>
+            </div>
           </main>
         </div>
       </div>
     </SidebarProvider>
   );
 }
-
-    

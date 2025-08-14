@@ -152,7 +152,7 @@ export default function SignupPage() {
                       <FormItem>
                         <FormLabel>Nom complet</FormLabel>
                         <FormControl>
-                          <Input placeholder="Jean Dupont" {...field} />
+                          <Input {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -165,7 +165,7 @@ export default function SignupPage() {
                       <FormItem>
                         <FormLabel>Numéro de téléphone</FormLabel>
                         <FormControl>
-                          <Input placeholder="+33 6 12 34 56 78" {...field} />
+                          <Input {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -179,7 +179,7 @@ export default function SignupPage() {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="jean.dupont@example.com" {...field} />
+                      <Input {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -192,7 +192,7 @@ export default function SignupPage() {
                   <FormItem>
                     <FormLabel>Mot de passe</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
+                      <Input type="password" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -230,7 +230,7 @@ export default function SignupPage() {
                         <FormItem>
                             <FormLabel>Type d'élevage</FormLabel>
                             <FormControl>
-                            <Input placeholder="Bovins laitiers, Ovins, etc." {...field} />
+                            <Input {...field} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -244,7 +244,7 @@ export default function SignupPage() {
                             <FormItem>
                                 <FormLabel>Nombre d'animaux</FormLabel>
                                 <FormControl>
-                                <Input type="number" placeholder="ex: 150" {...field} />
+                                <Input type="number" {...field} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
@@ -257,7 +257,7 @@ export default function SignupPage() {
                             <FormItem>
                                 <FormLabel>Localisation</FormLabel>
                                 <FormControl>
-                                <Input placeholder="Ville, Pays" {...field} />
+                                <Input {...field} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>

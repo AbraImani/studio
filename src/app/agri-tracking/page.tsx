@@ -293,90 +293,92 @@ export default function AgriTrackingPage() {
             </DropdownMenu>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
-            <Card>
-              <CardHeader>
-                <CardTitle>Agri-Tracking</CardTitle>
-                <CardDescription>
-                  Suivi de la traçabilité, de la santé et de l'historique de chaque animal ou culture.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {loadingAuth || loadingData ? (
-                  <div className="flex items-center justify-center h-48">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
-                ) : trackingData.length === 0 ? (
-                  <div className="text-center text-muted-foreground py-12">
-                    <p>Aucun animal ou culture suivi.</p>
-                    <p className="text-sm">Commencez par <Link href="/upload" className="text-primary underline">réaliser une analyse</Link>.</p>
-                  </div>
-                ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>ID</TableHead>
-                      <TableHead>Statut</TableHead>
-                      <TableHead>Dernier Événement</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {trackingData.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell className="font-medium">{item.name}</TableCell>
-                        <TableCell>
-                          <Badge className={statusColors[item.status]}>
-                            {item.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{item.lastEvent}</TableCell>
-                        <TableCell>{item.lastEventDate}</TableCell>
-                        <TableCell className="text-right space-x-2">
-                           <Button variant="outline" size="sm" onClick={() => generateCertificatePdf(item.fullAnalysis)}>
-                                <FileText className="mr-2 h-4 w-4" />
-                                Certificat
-                            </Button>
-                            {item.isForSale ? (
-                                <Badge variant="secondary"><Tag className="mr-2 h-4 w-4" />En vente (${item.price})</Badge>
-                            ) : (
-                                <AlertDialog onOpenChange={(open) => !open && setSelectedItemId(null)}>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="default" size="sm" onClick={() => setSelectedItemId(item.id)}>
-                                            <Tag className="mr-2 h-4 w-4" />
-                                            Mettre en vente
-                                        </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                        <AlertDialogTitle>Mettre en vente "{item.name}"</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            Fixez un prix pour mettre cet animal sur le marché. Seuls les animaux avec un statut "Léger" sont recommandés à la vente.
-                                        </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <div className="grid gap-4 py-4">
-                                            <div className="grid grid-cols-4 items-center gap-4">
-                                                <Label htmlFor="price" className="text-right">
-                                                Prix ($)
-                                                </Label>
-                                                <Input id="price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} className="col-span-3" />
+             <div className="mx-auto max-w-7xl">
+                <Card>
+                <CardHeader>
+                    <CardTitle>Agri-Tracking</CardTitle>
+                    <CardDescription>
+                    Suivi de la traçabilité, de la santé et de l'historique de chaque animal ou culture.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {loadingAuth || loadingData ? (
+                    <div className="flex items-center justify-center h-48">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                    ) : trackingData.length === 0 ? (
+                    <div className="text-center text-muted-foreground py-12">
+                        <p>Aucun animal ou culture suivi.</p>
+                        <p className="text-sm">Commencez par <Link href="/upload" className="text-primary underline">réaliser une analyse</Link>.</p>
+                    </div>
+                    ) : (
+                    <Table>
+                    <TableHeader>
+                        <TableRow>
+                        <TableHead>ID</TableHead>
+                        <TableHead>Statut</TableHead>
+                        <TableHead>Dernier Événement</TableHead>
+                        <TableHead>Date</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {trackingData.map((item) => (
+                        <TableRow key={item.id}>
+                            <TableCell className="font-medium">{item.name}</TableCell>
+                            <TableCell>
+                            <Badge className={statusColors[item.status]}>
+                                {item.status}
+                            </Badge>
+                            </TableCell>
+                            <TableCell>{item.lastEvent}</TableCell>
+                            <TableCell>{item.lastEventDate}</TableCell>
+                            <TableCell className="text-right space-x-2">
+                            <Button variant="outline" size="sm" onClick={() => generateCertificatePdf(item.fullAnalysis)}>
+                                    <FileText className="mr-2 h-4 w-4" />
+                                    Certificat
+                                </Button>
+                                {item.isForSale ? (
+                                    <Badge variant="secondary"><Tag className="mr-2 h-4 w-4" />En vente (${item.price})</Badge>
+                                ) : (
+                                    <AlertDialog onOpenChange={(open) => !open && setSelectedItemId(null)}>
+                                        <AlertDialogTrigger asChild>
+                                            <Button variant="default" size="sm" onClick={() => setSelectedItemId(item.id)}>
+                                                <Tag className="mr-2 h-4 w-4" />
+                                                Mettre en vente
+                                            </Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                            <AlertDialogTitle>Mettre en vente "{item.name}"</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                Fixez un prix pour mettre cet animal sur le marché. Seuls les animaux avec un statut "Léger" sont recommandés à la vente.
+                                            </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <div className="grid gap-4 py-4">
+                                                <div className="grid grid-cols-4 items-center gap-4">
+                                                    <Label htmlFor="price" className="text-right">
+                                                    Prix ($)
+                                                    </Label>
+                                                    <Input id="price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} className="col-span-3" />
+                                                </div>
                                             </div>
-                                        </div>
-                                        <AlertDialogFooter>
-                                        <AlertDialogCancel onClick={() => setPrice('')}>Annuler</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleListForSale} disabled={!price}>Confirmer la mise en vente</AlertDialogAction>
-                                        </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
-                            )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-                )}
-              </CardContent>
-            </Card>
+                                            <AlertDialogFooter>
+                                            <AlertDialogCancel onClick={() => setPrice('')}>Annuler</AlertDialogCancel>
+                                            <AlertDialogAction onClick={handleListForSale} disabled={!price}>Confirmer la mise en vente</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                )}
+                            </TableCell>
+                        </TableRow>
+                        ))}
+                    </TableBody>
+                    </Table>
+                    )}
+                </CardContent>
+                </Card>
+            </div>
           </main>
         </div>
       </div>
