@@ -29,6 +29,11 @@ import {
   Settings,
   User,
   LayoutGrid,
+  Loader2,
+  Tag,
+  HeartPulse,
+  MapPin,
+  FileText,
 } from 'lucide-react';
 import {
   Card,
@@ -37,26 +42,57 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
-import { Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { ForSaleAnimal } from '@/services/marketplaceService';
+import { getAnimalsForSale } from '@/services/marketplaceService';
+import { Badge } from '@/components/ui/badge';
+import { generateCertificatePdf } from '@/lib/pdfGenerator';
+
+
+const statusColors: { [key: string]: string } = {
+  'Léger': 'bg-green-100 text-green-800',
+  'Modéré': 'bg-orange-100 text-orange-800',
+  'Critique': 'bg-red-100 text-red-800',
+};
 
 export default function AcheteurDashboardPage() {
     const [user, loadingAuth] = useAuthState(auth);
+    const [animals, setAnimals] = useState<ForSaleAnimal[]>([]);
+    const [loading, setLoading] = useState(true);
 
-  if (loadingAuth) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-16 w-16 animate-spin" />
-      </div>
-    );
-  }
+    useEffect(() => {
+        async function fetchAnimals() {
+            setLoading(true);
+            const animalsForSale = await getAnimalsForSale();
+            setAnimals(animalsForSale);
+            setLoading(false);
+        }
+        fetchAnimals();
+    }, []);
+
+    if (loadingAuth) {
+        return (
+          <div className="flex min-h-screen items-center justify-center">
+            <Loader2 className="h-16 w-16 animate-spin" />
+          </div>
+        );
+    }
   return (
     <SidebarProvider>
       <div className="min-h-screen lg:grid lg:grid-cols-[auto_1fr]">
         <Sidebar className="hidden lg:flex lg:flex-col" collapsible="icon">
           <SidebarHeader>
-            <Link href="#" className="flex items-center gap-2">
+            <Link href="/dashboard-acheteur" className="flex items-center gap-2">
               <Logo className="h-8 w-auto" />
               <span className="font-headline text-xl text-primary-foreground">
                 AgriSure AI
@@ -66,10 +102,10 @@ export default function AcheteurDashboardPage() {
           <SidebarContent className="p-2">
             <SidebarMenu>
                <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={true} tooltip="Tableau de bord">
-                  <Link href="#">
+                <SidebarMenuButton asChild isActive={true} tooltip="Marché">
+                  <Link href="/dashboard-acheteur">
                     <LayoutGrid />
-                    <span>Tableau de bord</span>
+                    <span>Marché</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -109,7 +145,7 @@ export default function AcheteurDashboardPage() {
           <header className="flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-6">
             <SidebarTrigger className="lg:hidden" />
             <div className="flex-1">
-                <Link href="#" className="flex items-center gap-2 font-headline text-xl">
+                <Link href="/dashboard-acheteur" className="flex items-center gap-2 font-headline text-xl">
                   <Logo className="h-8 w-auto" />
                    <span className="hidden sm:inline">AgriSure AI - Espace Acheteur</span>
                 </Link>
@@ -152,16 +188,54 @@ export default function AcheteurDashboardPage() {
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
             <Card>
               <CardHeader>
-                <CardTitle>Tableau de bord Acheteur</CardTitle>
+                <CardTitle>Marché des Animaux Certifiés</CardTitle>
                 <CardDescription>
-                  Bienvenue sur votre espace personnalisé.
+                  Parcourez les animaux avec un certificat de santé vérifié par IA.
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex flex-col items-center justify-center text-center text-muted-foreground p-12 border-2 border-dashed rounded-lg">
-                    <p className="text-lg font-medium">Bientôt disponible</p>
-                    <p>Votre tableau de bord est en cours de construction.</p>
-                </div>
+                 {loading ? (
+                    <div className="flex items-center justify-center h-48">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                 ) : animals.length === 0 ? (
+                    <div className="text-center text-muted-foreground py-12">
+                        <p>Aucun animal n'est actuellement en vente.</p>
+                        <p className="text-sm">Revenez plus tard pour découvrir de nouvelles offres.</p>
+                    </div>
+                 ) : (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Animal</TableHead>
+                                <TableHead><HeartPulse className="inline-block mr-2 h-4 w-4" />Statut de Santé</TableHead>
+                                <TableHead><MapPin className="inline-block mr-2 h-4 w-4" />Localisation</TableHead>
+                                <TableHead className="text-right"><Tag className="inline-block mr-2 h-4 w-4" />Prix</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {animals.map(animal => (
+                                <TableRow key={animal.id}>
+                                    <TableCell className="font-medium">{animal.animal}</TableCell>
+                                    <TableCell>
+                                        <Badge className={statusColors[animal.status]}>
+                                            {animal.status}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>{animal.farmerLocation}</TableCell>
+                                    <TableCell className="text-right font-semibold">${animal.price}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button variant="outline" size="sm" onClick={() => generateCertificatePdf(animal)}>
+                                            <FileText className="mr-2 h-4 w-4" />
+                                            Voir le rapport
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                 )}
               </CardContent>
             </Card>
           </main>

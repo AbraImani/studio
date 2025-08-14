@@ -1,3 +1,4 @@
+
 'use client';
 import {
   SidebarProvider,
@@ -36,6 +37,7 @@ import {
   Home,
   BarChart3,
   Loader2,
+  Tag,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -59,6 +61,21 @@ import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/history
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { generateCertificatePdf } from '@/lib/pdfGenerator';
+import { listAnimalForSale } from '@/services/marketplaceService';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface TrackedItem {
   id: string;
@@ -67,6 +84,8 @@ interface TrackedItem {
   lastEvent: string;
   lastEventDate: string;
   fullAnalysis: AnalysisHistoryItem;
+  isForSale: boolean;
+  price?: number;
 }
 
 const statusColors: { [key: string]: string } = {
@@ -80,14 +99,15 @@ export default function AgriTrackingPage() {
   const [user, loadingAuth] = useAuthState(auth);
   const [trackingData, setTrackingData] = useState<TrackedItem[]>([]);
   const [loadingData, setLoadingData] = useState(true);
+  const { toast } = useToast();
+  const [price, setPrice] = useState('');
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function fetchTrackingData() {
+  const fetchTrackingData = async () => {
       if (user) {
         setLoadingData(true);
         const history = await getAnalysisHistory(user.uid);
         
-        // Create a map to store the most recent analysis for each animal
         const latestAnalyses = new Map<string, AnalysisHistoryItem>();
         for (const item of history) {
           if (!latestAnalyses.has(item.animal)) {
@@ -102,6 +122,8 @@ export default function AgriTrackingPage() {
             lastEvent: `Analyse (${item.status})`,
             lastEventDate: item.date,
             fullAnalysis: item,
+            isForSale: item.forSale || false,
+            price: item.price,
         }));
 
         setTrackingData(trackedItems);
@@ -109,9 +131,28 @@ export default function AgriTrackingPage() {
       } else if (!loadingAuth) {
         setLoadingData(false);
       }
-    }
+  };
+
+  useEffect(() => {
     fetchTrackingData();
   }, [user, loadingAuth]);
+  
+  const handleListForSale = async () => {
+    if (!selectedItemId || !price) {
+        toast({ title: "Erreur", description: "Veuillez entrer un prix.", variant: "destructive" });
+        return;
+    }
+    try {
+        await listAnimalForSale(selectedItemId, parseFloat(price));
+        toast({ title: "Succès", description: "L'animal a été mis en vente." });
+        setPrice('');
+        setSelectedItemId(null);
+        fetchTrackingData(); // Refresh data
+    } catch (error) {
+        toast({ title: "Erreur", description: "Impossible de mettre l'animal en vente.", variant: "destructive" });
+    }
+  };
+
 
   return (
     <SidebarProvider>
@@ -291,15 +332,43 @@ export default function AgriTrackingPage() {
                         </TableCell>
                         <TableCell>{item.lastEvent}</TableCell>
                         <TableCell>{item.lastEventDate}</TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="outline" size="sm" className="mr-2" disabled>
-                            <MapPin className="mr-2 h-4 w-4" />
-                            Voir sur la carte
-                          </Button>
-                          <Button variant="outline" size="sm" onClick={() => generateCertificatePdf(item.fullAnalysis)}>
-                            <FileText className="mr-2 h-4 w-4" />
-                            Certificat de traçabilité
-                          </Button>
+                        <TableCell className="text-right space-x-2">
+                           <Button variant="outline" size="sm" onClick={() => generateCertificatePdf(item.fullAnalysis)}>
+                                <FileText className="mr-2 h-4 w-4" />
+                                Certificat
+                            </Button>
+                            {item.isForSale ? (
+                                <Badge variant="secondary"><Tag className="mr-2 h-4 w-4" />En vente (${item.price})</Badge>
+                            ) : (
+                                <AlertDialog onOpenChange={(open) => !open && setSelectedItemId(null)}>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="default" size="sm" onClick={() => setSelectedItemId(item.id)}>
+                                            <Tag className="mr-2 h-4 w-4" />
+                                            Mettre en vente
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>Mettre en vente "{item.name}"</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            Fixez un prix pour mettre cet animal sur le marché. Seuls les animaux avec un statut "Léger" sont recommandés à la vente.
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <div className="grid gap-4 py-4">
+                                            <div className="grid grid-cols-4 items-center gap-4">
+                                                <Label htmlFor="price" className="text-right">
+                                                Prix ($)
+                                                </Label>
+                                                <Input id="price" type="number" value={price} onChange={(e) => setPrice(e.target.value)} className="col-span-3" />
+                                            </div>
+                                        </div>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel onClick={() => setPrice('')}>Annuler</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleListForSale} disabled={!price}>Confirmer la mise en vente</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            )}
                         </TableCell>
                       </TableRow>
                     ))}

@@ -1,3 +1,4 @@
+
 'use server';
 
 import { db, auth } from '@/lib/firebase';
@@ -17,6 +18,8 @@ export interface AnalysisHistoryItem {
   report: string;
   detectedRisks: string[];
   insuranceTriggered: boolean;
+  forSale?: boolean;
+  price?: number;
 }
 
 export async function getAnalysisHistory(userId: string): Promise<AnalysisHistoryItem[]> {
@@ -55,6 +58,8 @@ export async function getAnalysisHistory(userId: string): Promise<AnalysisHistor
          report: data.report,
          detectedRisks: data.detectedRisks,
          insuranceTriggered: data.insuranceTriggered || false,
+         forSale: data.forSale || false,
+         price: data.price,
        } as AnalysisHistoryItem;
     });
 
