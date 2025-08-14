@@ -28,6 +28,7 @@ import {
 import { Logo } from '@/components/logo';
 import { auth } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
+import { getUserProfile } from '@/services/userService';
 
 const formSchema = z.object({
   email: z.string().email({
@@ -51,12 +52,34 @@ export default function LoginPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+
+      const userProfile = await getUserProfile(user.uid);
+
       toast({
         title: 'Connexion réussie',
         description: 'Bienvenue sur votre tableau de bord.',
       });
-      router.push('/dashboard');
+
+      if (userProfile) {
+        switch (userProfile.role) {
+          case 'farmer':
+            router.push('/dashboard');
+            break;
+          case 'insurer':
+            router.push('/dashboard-assureur');
+            break;
+          case 'buyer':
+            router.push('/dashboard-acheteur');
+            break;
+          default:
+            router.push('/dashboard'); // Fallback
+        }
+      } else {
+         router.push('/dashboard'); // Fallback if profile not found
+      }
+
     } catch (error: any) {
       console.error('Authentication error:', error);
       toast({
