@@ -4,39 +4,48 @@
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where, DocumentData } from 'firebase/firestore';
 import type { UserProfile } from './userService';
+import type { AnalysisHistoryItem } from './historyService';
 
 export interface FarmerProfile extends UserProfile {
-  // We can add insurer-specific fields here later
+  analysisCount: number;
+  criticalAlerts: number;
 }
 
-export async function getAllFarmers(): Promise<FarmerProfile[]> {
+export async function getAllFarmersWithStats(): Promise<FarmerProfile[]> {
   try {
+    // 1. Get all farmers
     const usersCollection = collection(db, 'users');
-    const q = query(usersCollection, where('role', '==', 'farmer'));
-    const querySnapshot = await getDocs(q);
+    const farmersQuery = query(usersCollection, where('role', '==', 'farmer'));
+    const farmersSnapshot = await getDocs(farmersQuery);
 
-    if (querySnapshot.empty) {
+    if (farmersSnapshot.empty) {
       return [];
     }
     
-    const farmersList = querySnapshot.docs.map(doc => {
-       const data = doc.data() as DocumentData;
-       return {
-        uid: data.uid,
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        role: data.role,
-        createdAt: data.createdAt.toDate(),
-        typeElevage: data.typeElevage,
-        nombreAnimaux: data.nombreAnimaux,
-        localisation: data.localisation,
-       } as FarmerProfile;
+    const farmersList = farmersSnapshot.docs.map(doc => doc.data() as UserProfile);
+
+    // 2. Get all analysis history
+    const historyCollection = collection(db, 'analysisHistory');
+    const historySnapshot = await getDocs(historyCollection);
+    const allAnalyses = historySnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })) as (AnalysisHistoryItem & { userId: string })[];
+
+    // 3. Map analyses to farmers and calculate stats
+    const farmersWithStats = farmersList.map(farmer => {
+      const farmerAnalyses = allAnalyses.filter(analysis => analysis.userId === farmer.uid);
+      const criticalAlerts = farmerAnalyses.filter(a => a.status === 'Critique').length;
+      
+      return {
+        ...farmer,
+        createdAt: farmer.createdAt,
+        analysisCount: farmerAnalyses.length,
+        criticalAlerts: criticalAlerts,
+      } as FarmerProfile;
     });
 
-    return farmersList;
+    return farmersWithStats;
+
   } catch (error) {
-    console.error("Error fetching farmers: ", error);
+    console.error("Error fetching farmers with stats: ", error);
     return [];
   }
 }

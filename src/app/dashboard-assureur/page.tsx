@@ -32,7 +32,9 @@ import {
   Loader2,
   Users,
   MapPin,
-  Tractor
+  Tractor,
+  BarChartHorizontal,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   Card,
@@ -52,7 +54,8 @@ import {
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { useEffect, useState } from 'react';
-import { getAllFarmers, type FarmerProfile } from '@/services/insurerService';
+import { getAllFarmersWithStats, type FarmerProfile } from '@/services/insurerService';
+import { Badge } from '@/components/ui/badge';
 
 export default function AssureurDashboardPage() {
     const [user, loadingAuth] = useAuthState(auth);
@@ -62,7 +65,7 @@ export default function AssureurDashboardPage() {
     useEffect(() => {
         async function fetchFarmers() {
             setLoadingData(true);
-            const farmerList = await getAllFarmers();
+            const farmerList = await getAllFarmersWithStats();
             setFarmers(farmerList);
             setLoadingData(false);
         }
@@ -178,7 +181,7 @@ export default function AssureurDashboardPage() {
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
             <Card>
               <CardHeader>
-                <CardTitle>Tableau de bord Assureur</CardTitle>
+                <CardTitle>Suivi des Exploitations</CardTitle>
                 <CardDescription>
                   Suivez vos clients agriculteurs et l'état de santé de leurs exploitations.
                 </CardDescription>
@@ -197,9 +200,11 @@ export default function AssureurDashboardPage() {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead><Users className="inline-block mr-2 h-4 w-4"/>Nom de l'agriculteur</TableHead>
+                            <TableHead><Users className="inline-block mr-2 h-4 w-4"/>Agriculteur</TableHead>
                             <TableHead><Tractor className="inline-block mr-2 h-4 w-4"/>Type d'élevage</TableHead>
                             <TableHead><MapPin className="inline-block mr-2 h-4 w-4"/>Localisation</TableHead>
+                             <TableHead className="text-center"><BarChartHorizontal className="inline-block mr-2 h-4 w-4"/>Analyses</TableHead>
+                             <TableHead className="text-center"><AlertTriangle className="inline-block mr-2 h-4 w-4"/>Alertes Critiques</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -209,6 +214,14 @@ export default function AssureurDashboardPage() {
                                 <TableCell className="font-medium">{farmer.name}</TableCell>
                                 <TableCell>{farmer.typeElevage || 'N/A'}</TableCell>
                                 <TableCell>{farmer.localisation || 'N/A'}</TableCell>
+                                <TableCell className="text-center">{farmer.analysisCount}</TableCell>
+                                <TableCell className="text-center">
+                                    {farmer.criticalAlerts > 0 ? (
+                                        <Badge variant="destructive">{farmer.criticalAlerts}</Badge>
+                                    ) : (
+                                        <Badge variant="secondary">{farmer.criticalAlerts}</Badge>
+                                    )}
+                                </TableCell>
                                 <TableCell className="text-right">
                                     <Button variant="outline" size="sm" disabled>Voir le dossier</Button>
                                 </TableCell>
