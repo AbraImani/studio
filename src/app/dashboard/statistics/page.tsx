@@ -34,7 +34,6 @@ import {
   User,
   BarChart3,
   Home,
-  PieChart,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -45,16 +44,12 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from '@/components/ui/chart';
-import {
   Bar,
   BarChart,
   CartesianGrid,
   Legend,
   Pie,
+  PieChart,
   Tooltip,
   XAxis,
   YAxis,
