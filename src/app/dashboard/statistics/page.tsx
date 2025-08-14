@@ -34,6 +34,7 @@ import {
   User,
   BarChart3,
   Home,
+  Loader2,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -50,29 +51,88 @@ import {
   Legend,
   Pie,
   PieChart,
+  Cell,
   Tooltip,
   XAxis,
   YAxis,
   ResponsiveContainer
 } from 'recharts';
+import { useEffect, useState } from 'react';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth } from '@/lib/firebase';
+import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
+import { format, subMonths } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
 
-const barChartData = [
-  { month: 'Janvier', saines: 18, modérées: 5, critiques: 2 },
-  { month: 'Février', saines: 22, modérées: 7, critiques: 3 },
-  { month: 'Mars', saines: 25, modérées: 6, critiques: 1 },
-  { month: 'Avril', saines: 28, modérées: 8, critiques: 4 },
-  { month: 'Mai', saines: 32, modérées: 5, critiques: 2 },
-  { month: 'Juin', saines: 30, modérées: 9, critiques: 5 },
-];
+interface ChartData {
+ barChartData: { month: string; saines: number; modérées: number; critiques: number }[];
+ pieChartData: { name: string; value: number; fill: string }[];
+}
 
-const pieChartData = [
-  { name: 'Saines', value: 155, fill: '#22c55e' },
-  { name: 'Modérées', value: 40, fill: '#f97316' },
-  { name: 'Critiques', value: 17, fill: '#ef4444' },
-];
+const PIE_CHART_COLORS = {
+  'Léger': '#22c55e',
+  'Modéré': '#f97316',
+  'Critique': '#ef4444',
+};
 
 export default function StatisticsPage() {
   const pathname = usePathname();
+  const [user, loadingAuth] = useAuthState(auth);
+  const [chartData, setChartData] = useState<ChartData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchAndProcessData = async () => {
+      if(user) {
+        setLoading(true);
+        const history = await getAnalysisHistory(user.uid);
+
+        // Process Bar Chart Data
+        const monthlyData: { [key: string]: { saines: number; modérées: number; critiques: number } } = {};
+        history.forEach(item => {
+          const month = format(new Date(item.date), 'MMM yyyy');
+          if (!monthlyData[month]) {
+            monthlyData[month] = { saines: 0, modérées: 0, critiques: 0 };
+          }
+          if(item.status === 'Léger') monthlyData[month].saines++;
+          if(item.status === 'Modéré') monthlyData[month].modérées++;
+          if(item.status === 'Critique') monthlyData[month].critiques++;
+        });
+
+        const barChartData = [];
+        for (let i = 5; i >= 0; i--) {
+          const d = subMonths(new Date(), i);
+          const monthName = format(d, 'MMM yyyy');
+          const monthLabel = format(d, 'MMM');
+          barChartData.push({
+            month: monthLabel,
+            ...(monthlyData[monthName] || { saines: 0, modérées: 0, critiques: 0 })
+          });
+        }
+
+        // Process Pie Chart Data
+        const pieData: { [key: string]: number } = { 'Léger': 0, 'Modéré': 0, 'Critique': 0 };
+        history.forEach(item => {
+          if (pieData[item.status] !== undefined) {
+            pieData[item.status]++;
+          }
+        });
+        
+        const pieChartData = Object.entries(pieData).map(([name, value]) => ({
+          name: name,
+          value,
+          fill: PIE_CHART_COLORS[name as keyof typeof PIE_CHART_COLORS]
+        })).filter(item => item.value > 0);
+        
+        setChartData({ barChartData, pieChartData });
+        setLoading(false);
+      } else if (!loadingAuth) {
+        setLoading(false);
+      }
+    };
+    fetchAndProcessData();
+  }, [user, loadingAuth]);
+
   return (
     <SidebarProvider>
       <div className="min-h-screen lg:grid lg:grid-cols-[auto_1fr]">
@@ -222,36 +282,60 @@ export default function StatisticsPage() {
               <CardContent className="grid gap-8 lg:grid-cols-2">
                 <div className='flex flex-col'>
                   <h3 className="font-semibold mb-4 text-center">Diagnostics Mensuels</h3>
-                   <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={barChartData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="month" />
-                      <YAxis />
-                      <Tooltip />
-                      <Legend />
-                      <Bar dataKey="saines" stackId="a" fill="#22c55e" name="Saines" />
-                      <Bar dataKey="modérées" stackId="a" fill="#f97316" name="Modérées" />
-                      <Bar dataKey="critiques" stackId="a" fill="#ef4444" name="Critiques" />
-                    </BarChart>
-                  </ResponsiveContainer>
+                    {loading ? (
+                       <div className="flex items-center justify-center h-[300px]">
+                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                       </div>
+                     ) : chartData && chartData.barChartData.length > 0 ? (
+                       <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={chartData.barChartData}>
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="month" />
+                          <YAxis />
+                          <Tooltip />
+                          <Legend />
+                          <Bar dataKey="saines" stackId="a" fill="#22c55e" name="Saines" />
+                          <Bar dataKey="modérées" stackId="a" fill="#f97316" name="Modérées" />
+                          <Bar dataKey="critiques" stackId="a" fill="#ef4444" name="Critiques" />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+                        <p>Pas assez de données pour afficher ce graphique.</p>
+                      </div>
+                    )}
                 </div>
                  <div className='flex flex-col'>
                   <h3 className="font-semibold mb-4 text-center">Répartition Globale de la Santé</h3>
-                    <ResponsiveContainer width="100%" height={300}>
-                        <PieChart>
-                          <Pie
-                            data={pieChartData}
-                            cx="50%"
-                            cy="50%"
-                            labelLine={false}
-                            outerRadius={80}
-                            dataKey="value"
-                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                          />
-                          <Tooltip />
-                          <Legend />
-                        </PieChart>
-                    </ResponsiveContainer>
+                    {loading ? (
+                      <div className="flex items-center justify-center h-[300px]">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                      </div>
+                    ) : chartData && chartData.pieChartData.length > 0 ? (
+                      <ResponsiveContainer width="100%" height={300}>
+                          <PieChart>
+                            <Pie
+                              data={chartData.pieChartData}
+                              cx="50%"
+                              cy="50%"
+                              labelLine={false}
+                              outerRadius={80}
+                              dataKey="value"
+                              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                            >
+                               {chartData.pieChartData.map((entry, index) => (
+                                <Cell key={`cell-${index}`} fill={entry.fill} />
+                              ))}
+                            </Pie>
+                            <Tooltip />
+                            <Legend />
+                          </PieChart>
+                      </ResponsiveContainer>
+                     ) : (
+                      <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+                        <p>Pas assez de données pour afficher ce graphique.</p>
+                      </div>
+                    )}
                 </div>
               </CardContent>
             </Card>

@@ -36,6 +36,7 @@ import {
   AlertCircle,
   BarChart3,
   Home,
+  Loader2,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -48,52 +49,82 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useEffect, useState } from 'react';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth } from '@/lib/firebase';
+import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
 
 const insurancePlans = [
   {
     name: 'Couverture de Base',
     description: 'Protège contre les maladies courantes et les accidents mineurs.',
-    price: '25€ / animal / an',
-    features: ['Soins vétérinaires de base', 'Médicaments courants', 'Franchise de 50€'],
+    price: '$25 / animal / an',
+    features: ['Soins vétérinaires de base', 'Médicaments courants', 'Franchise de $50'],
     recommended: false,
   },
   {
     name: 'Protection Essentielle',
     description: 'Couverture complète pour les maladies graves, accidents et chirurgies.',
-    price: '60€ / animal / an',
+    price: '$60 / animal / an',
     features: ['Hospitalisation', 'Chirurgies', 'Analyses avancées', 'Assistance 24/7'],
     recommended: true,
   },
   {
     name: 'Sérénité Totale',
     description: 'La protection maximale incluant les soins préventifs et la mortalité.',
-    price: '95€ / animal / an',
+    price: '$95 / animal / an',
     features: ['Tous les avantages de l\'Essentielle', 'Soins préventifs', 'Garantie mortalité'],
     recommended: false,
   },
 ];
 
-const claims = [
-    {
-        id: "CLM-00124",
-        animalId: "Clara the Cow",
-        date: "2024-06-21",
-        reason: "Diagnostic (Acariens)",
-        status: "Approuvée",
-        amount: "150.00€",
-    },
-    {
-        id: "CLM-00123",
-        animalId: "Bessie",
-        date: "2024-03-15",
-        reason: "Blessure mineure",
-        status: "En attente",
-        amount: "75.00€",
-    }
-]
+interface Claim {
+  id: string;
+  animalId: string;
+  date: string;
+  reason: string;
+  status: 'Approuvée' | 'En attente';
+  amount: string;
+}
 
 export default function InsurancePage() {
   const pathname = usePathname();
+  const [user, loadingAuth] = useAuthState(auth);
+  const [claims, setClaims] = useState<Claim[]>([]);
+  const [highRiskAnimal, setHighRiskAnimal] = useState<AnalysisHistoryItem | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchInsuranceData = async () => {
+      if(user) {
+        setLoading(true);
+        const history = await getAnalysisHistory(user.uid);
+        
+        // Find claims (insuranceTriggered = true)
+        const triggeredClaims: Claim[] = history
+          .filter(item => item.insuranceTriggered)
+          .map((item, index) => ({
+            id: `CLM-00${index + 1}`,
+            animalId: item.animal,
+            date: item.date,
+            reason: `Diagnostic (${item.detectedRisks[0] || 'Critique'})`,
+            status: 'Approuvée', // Mock status
+            amount: '$150.00', // Mock amount
+          }));
+        setClaims(triggeredClaims);
+
+        // Find the most recent high-risk animal that hasn't triggered insurance
+        const highRisk = history.find(item => item.status === 'Critique' && !item.insuranceTriggered);
+        setHighRiskAnimal(highRisk || null);
+        
+        setLoading(false);
+      } else if (!loadingAuth) {
+        setLoading(false);
+      }
+    };
+    fetchInsuranceData();
+  }, [user, loadingAuth]);
+
   return (
     <SidebarProvider>
       <div className="min-h-screen lg:grid lg:grid-cols-[auto_1fr]">
@@ -233,26 +264,38 @@ export default function InsurancePage() {
             </DropdownMenu>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95 space-y-8">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Alerte d'Assurance</CardTitle>
-                    <CardDescription>
-                        Suite à la dernière analyse, un risque élevé a été détecté pour "Clara the Cow". Nous vous recommandons de souscrire une assurance adaptée.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                     <Alert variant="destructive">
-                      <AlertCircle className="h-4 w-4" />
-                      <AlertTitle>Risque Élevé Détecté</AlertTitle>
-                      <AlertDescription>
-                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                        <p>Infestation potentielle d'acariens sur "Clara the Cow".</p>
-                        <Button size="sm">Souscrire au plan recommandé</Button>
-                      </div>
-                      </AlertDescription>
-                    </Alert>
-                </CardContent>
-            </Card>
+            {loading ? (
+                 <Card>
+                    <CardHeader>
+                        <Skeleton className="h-6 w-1/2" />
+                        <Skeleton className="h-4 w-3/4 mt-2" />
+                    </CardHeader>
+                    <CardContent>
+                         <Skeleton className="h-16 w-full" />
+                    </CardContent>
+                </Card>
+            ) : highRiskAnimal && (
+              <Card>
+                  <CardHeader>
+                      <CardTitle>Alerte d'Assurance</CardTitle>
+                      <CardDescription>
+                          Suite à la dernière analyse, un risque élevé a été détecté pour "{highRiskAnimal.animal}". Nous vous recommandons de souscrire une assurance adaptée.
+                      </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                      <Alert variant="destructive">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertTitle>Risque Élevé Détecté</AlertTitle>
+                        <AlertDescription>
+                        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                          <p>{highRiskAnimal.detectedRisks.join(', ')} sur "{highRiskAnimal.animal}".</p>
+                          <Button size="sm">Souscrire au plan recommandé</Button>
+                        </div>
+                        </AlertDescription>
+                      </Alert>
+                  </CardContent>
+              </Card>
+            )}
 
             <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
               {insurancePlans.map((plan) => (
@@ -290,21 +333,32 @@ export default function InsurancePage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <ul className="space-y-4">
-                       {claims.map(claim => (
-                           <li key={claim.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-4">
-                               <div>
-                                   <p className="font-bold">{claim.id} - {claim.animalId}</p>
-                                   <p className="text-sm text-muted-foreground">{claim.reason}</p>
-                               </div>
-                               <div className="text-left sm:text-right">
-                                    <Badge variant={claim.status === 'Approuvée' ? 'default' : 'secondary'}>{claim.status}</Badge>
-                                    <p className="font-semibold">{claim.amount}</p>
-                                    <p className="text-sm text-muted-foreground">{claim.date}</p>
-                               </div>
-                           </li>
-                       ))}
-                    </ul>
+                  {loading ? (
+                    <div className="flex items-center justify-center h-24">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                  ) : claims.length > 0 ? (
+                      <ul className="space-y-4">
+                        {claims.map(claim => (
+                            <li key={claim.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-4">
+                                <div>
+                                    <p className="font-bold">{claim.id} - {claim.animalId}</p>
+                                    <p className="text-sm text-muted-foreground">{claim.reason}</p>
+                                </div>
+                                <div className="text-left sm:text-right">
+                                      <Badge variant={claim.status === 'Approuvée' ? 'default' : 'secondary'}>{claim.status}</Badge>
+                                      <p className="font-semibold">{claim.amount}</p>
+                                      <p className="text-sm text-muted-foreground">{claim.date}</p>
+                                </div>
+                            </li>
+                        ))}
+                      </ul>
+                  ) : (
+                    <div className="text-center text-muted-foreground py-12">
+                      <p>Aucune réclamation d'assurance n'a été déclenchée.</p>
+                      <p className="text-sm">Les réclamations sont automatiquement créées lorsque l'IA détecte un problème critique.</p>
+                    </div>
+                  )}
                 </CardContent>
             </Card>
           </main>

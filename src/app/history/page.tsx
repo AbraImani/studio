@@ -61,21 +61,18 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
 import { Badge } from '@/components/ui/badge';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
+import { format } from 'date-fns';
 
-const chartData = [
-  { name: 'Jan', Bessie: 2, Clara: 1 },
-  { name: 'Fév', Bessie: 1, Clara: 1 },
-  { name: 'Mar', Bessie: 1, Clara: 2 },
-  { name: 'Avr', Bessie: 2, Clara: 1 },
-  { name: 'Mai', Bessie: 1, Clara: 3 },
-  { name: 'Juin', Bessie: 2, Clara: 3 },
-  { name: 'Juil', Bessie: 3, Clara: 1 },
-];
+const statusToSeverity = {
+  'Léger': 1,
+  'Modéré': 2,
+  'Critique': 3,
+};
 
 const statusColors: { [key: string]: string } = {
   Léger: 'bg-green-100 text-green-800',
@@ -92,6 +89,7 @@ export default function HistoryPage() {
   useEffect(() => {
     const fetchHistory = async () => {
       if (user) {
+        setLoading(true);
         try {
           const history = await getAnalysisHistory(user.uid);
           setAnalysisHistory(history);
@@ -107,6 +105,35 @@ export default function HistoryPage() {
 
     fetchHistory();
   }, [user, loadingAuth]);
+
+  const healthEvolutionData = useMemo(() => {
+    const dataByAnimal: { [animal: string]: { date: string; severity: number }[] } = {};
+    
+    analysisHistory.forEach(item => {
+      if (!dataByAnimal[item.animal]) {
+        dataByAnimal[item.animal] = [];
+      }
+      dataByAnimal[item.animal].push({
+        date: item.date,
+        severity: statusToSeverity[item.status],
+      });
+    });
+
+    const dates = [...new Set(analysisHistory.map(item => item.date))].sort();
+    const chartData = dates.map(date => {
+      const entry: { name: string; [key: string]: any } = { name: format(new Date(date), 'dd/MM') };
+      Object.keys(dataByAnimal).forEach(animal => {
+        const record = dataByAnimal[animal].find(d => d.date === date);
+        entry[animal] = record ? record.severity : null;
+      });
+      return entry;
+    });
+
+    const animals = Object.keys(dataByAnimal);
+    const colors = ["#8884d8", "#82ca9d", "#ffc658", "#ff7300", "#d0ed57", "#a4de6c"];
+
+    return { chartData, animals, colors };
+  }, [analysisHistory]);
   
   return (
     <SidebarProvider>
@@ -267,7 +294,7 @@ export default function HistoryPage() {
                     </div>
                   ) : (
                     <Accordion type="single" collapsible className="w-full"
-                      defaultValue={window.location.hash ? window.location.hash.substring(1) : undefined}>
+                      defaultValue={typeof window !== 'undefined' && window.location.hash ? window.location.hash.substring(1) : undefined}>
                       {analysisHistory.map((item) => (
                         <AccordionItem value={item.id} key={item.id}>
                           <AccordionTrigger>
@@ -325,17 +352,34 @@ export default function HistoryPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="w-full h-[300px]">
-                    <ResponsiveContainer>
-                      <LineChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="name" />
-                        <YAxis domain={[0, 4]} ticks={[1, 2, 3]} />
-                        <Tooltip />
-                        <Legend />
-                        <Line type="monotone" dataKey="Bessie" stroke="#8884d8" />
-                        <Line type="monotone" dataKey="Clara" stroke="#82ca9d" />
-                      </LineChart>
-                    </ResponsiveContainer>
+                    {loading ? (
+                      <div className="flex items-center justify-center h-full">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                      </div>
+                    ) : healthEvolutionData.chartData.length > 0 ? (
+                      <ResponsiveContainer>
+                        <LineChart data={healthEvolutionData.chartData}>
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="name" />
+                          <YAxis domain={[0, 4]} ticks={[1, 2, 3]} />
+                          <Tooltip />
+                          <Legend />
+                          {healthEvolutionData.animals.map((animal, index) => (
+                            <Line 
+                              key={animal} 
+                              type="monotone" 
+                              dataKey={animal} 
+                              stroke={healthEvolutionData.colors[index % healthEvolutionData.colors.length]} 
+                              connectNulls 
+                            />
+                          ))}
+                        </LineChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-full text-muted-foreground">
+                        <p>Pas assez de données pour afficher l'évolution.</p>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

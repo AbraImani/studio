@@ -65,10 +65,11 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
+import { format, subMonths, startOfMonth } from 'date-fns';
 
 
 const statusColors: { [key: string]: string } = {
@@ -77,29 +78,66 @@ const statusColors: { [key: string]: string } = {
   Critique: 'bg-red-100 text-red-800',
 };
 
-const chartData = [
-  { name: 'Jan', Analyses: 12, Saines: 10, Malades: 2 },
-  { name: 'Fév', Analyses: 15, Saines: 12, Malades: 3 },
-  { name: 'Mar', Analyses: 18, Saines: 15, Malades: 3 },
-  { name: 'Avr', Analyses: 20, Saines: 16, Malades: 4 },
-  { name: 'Mai', Analyses: 25, Saines: 20, Malades: 5 },
-  { name: 'Juin', Analyses: 22, Saines: 18, Malades: 4 },
-  { name: 'Juil', Analyses: 30, Saines: 25, Malades: 5 },
-];
-
+interface Stats {
+  totalAnalyses: number;
+  sains: number;
+  pourcentageSains: number;
+  alertesActives: number;
+  chartData: { name: string; Analyses: number; Saines: number; Malades: number }[];
+}
 
 export default function DashboardPage() {
   const pathname = usePathname();
   const [user, loadingAuth] = useAuthState(auth);
   const [latestAnalyses, setLatestAnalyses] = useState<AnalysisHistoryItem[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchLatestAnalyses = async () => {
+    const fetchAnalyses = async () => {
       if (user) {
+        setLoading(true);
         try {
           const history = await getAnalysisHistory(user.uid);
-          setLatestAnalyses(history.slice(0, 3)); // Get the 3 most recent
+          
+          // Latest analyses
+          setLatestAnalyses(history.slice(0, 3));
+
+          // Calculate stats
+          const totalAnalyses = history.length;
+          const sains = history.filter(item => item.status === 'Léger').length;
+          const pourcentageSains = totalAnalyses > 0 ? Math.round((sains / totalAnalyses) * 100) : 0;
+          const alertesActives = history.filter(item => item.status === 'Critique').length;
+
+          // Process chart data
+          const monthlyData: { [key: string]: { Analyses: number; Saines: number; Malades: number } } = {};
+          
+          history.forEach(item => {
+            const month = format(new Date(item.date), 'MMM');
+            if (!monthlyData[month]) {
+              monthlyData[month] = { Analyses: 0, Saines: 0, Malades: 0 };
+            }
+            monthlyData[month].Analyses++;
+            if (item.status === 'Léger') {
+              monthlyData[month].Saines++;
+            } else {
+              monthlyData[month].Malades++;
+            }
+          });
+
+          // Create chart data for the last 6 months
+          const chartData = [];
+          for (let i = 5; i >= 0; i--) {
+            const d = subMonths(new Date(), i);
+            const monthName = format(d, 'MMM');
+            chartData.push({
+              name: monthName,
+              ... (monthlyData[monthName] || { Analyses: 0, Saines: 0, Malades: 0 })
+            });
+          }
+          
+          setStats({ totalAnalyses, sains, pourcentageSains, alertesActives, chartData });
+
         } catch (error) {
           console.error("Failed to fetch latest analyses", error);
         } finally {
@@ -110,7 +148,7 @@ export default function DashboardPage() {
       }
     };
 
-    fetchLatestAnalyses();
+    fetchAnalyses();
   }, [user, loadingAuth]);
 
 
@@ -260,8 +298,8 @@ export default function DashboardPage() {
                         <Tractor className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">128</div>
-                        <p className="text-xs text-muted-foreground">+20.1% depuis le mois dernier</p>
+                        <div className="text-2xl font-bold">{loading ? <Skeleton className="h-8 w-16" /> : stats?.totalAnalyses}</div>
+                        <p className="text-xs text-muted-foreground">Total sur la période</p>
                     </CardContent>
                 </Card>
                  <Card>
@@ -270,8 +308,8 @@ export default function DashboardPage() {
                         <CheckCircle className="h-4 w-4 text-green-500" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">102</div>
-                        <p className="text-xs text-muted-foreground">80% du total</p>
+                        <div className="text-2xl font-bold">{loading ? <Skeleton className="h-8 w-16" /> : stats?.sains}</div>
+                        <p className="text-xs text-muted-foreground">{loading ? <Skeleton className="h-4 w-24" /> : `${stats?.pourcentageSains}% du total`}</p>
                     </CardContent>
                 </Card>
                  <Card>
@@ -280,8 +318,8 @@ export default function DashboardPage() {
                         <AlertCircle className="h-4 w-4 text-red-500" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">5</div>
-                        <p className="text-xs text-muted-foreground">+2 depuis la semaine dernière</p>
+                        <div className="text-2xl font-bold">{loading ? <Skeleton className="h-8 w-8" /> : stats?.alertesActives}</div>
+                        <p className="text-xs text-muted-foreground">Diagnostics "Critique"</p>
                     </CardContent>
                 </Card>
                  <Card>
@@ -329,7 +367,7 @@ export default function DashboardPage() {
                             <TableRow key={item.id}>
                               <TableCell className="font-medium">{item.animal}</TableCell>
                               <TableCell>
-                                <Badge className={statusColors[item.status]}>
+                                <Badge className={statusColors[item.status] || ''}>
                                   {item.status}
                                 </Badge>
                               </TableCell>
@@ -355,18 +393,24 @@ export default function DashboardPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="w-full h-[300px]">
-                    <ResponsiveContainer>
-                      <LineChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="name" />
-                        <YAxis />
-                        <Tooltip />
-                        <Legend />
-                        <Line type="monotone" dataKey="Analyses" stroke="#8884d8" />
-                        <Line type="monotone" dataKey="Saines" stroke="#82ca9d" />
-                         <Line type="monotone" dataKey="Malades" stroke="#ff4d4d" />
-                      </LineChart>
-                    </ResponsiveContainer>
+                     {loading ? (
+                        <div className="flex items-center justify-center h-full">
+                          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        </div>
+                      ) : (
+                        <ResponsiveContainer>
+                          <LineChart data={stats?.chartData}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="name" />
+                            <YAxis />
+                            <Tooltip />
+                            <Legend />
+                            <Line type="monotone" dataKey="Analyses" stroke="#8884d8" />
+                            <Line type="monotone" dataKey="Saines" stroke="#82ca9d" />
+                             <Line type="monotone" dataKey="Malades" stroke="#ff4d4d" />
+                          </LineChart>
+                        </ResponsiveContainer>
+                      )}
                   </div>
                 </CardContent>
               </Card>
