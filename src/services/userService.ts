@@ -11,6 +11,10 @@ export interface UserProfile {
   phone: string;
   role: 'farmer' | 'insurer' | 'buyer';
   createdAt: Date;
+  // Farmer specific
+  typeElevage?: string;
+  nombreAnimaux?: number;
+  localisation?: string;
 }
 
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
@@ -27,6 +31,10 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
         phone: data.phone,
         role: data.role,
         createdAt: data.createdAt.toDate(),
+        // Farmer specific fields
+        typeElevage: data.typeElevage,
+        nombreAnimaux: data.nombreAnimaux,
+        localisation: data.localisation,
       } as UserProfile;
     } else {
       console.log('No such document!');
@@ -41,11 +49,11 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
 export async function updateUserProfile(uid: string, data: Partial<UserProfile>): Promise<void> {
   try {
     const userDocRef = doc(db, 'users', uid);
-    await updateDoc(userDocRef, data);
+    // Remove role and email from data to prevent them from being updated
+    const { role, email, ...updateData } = data;
+    await updateDoc(userDocRef, updateData);
   } catch (error) {
     console.error("Error updating user profile: ", error);
     throw error;
   }
 }
-
-    

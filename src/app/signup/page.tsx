@@ -53,7 +53,19 @@ const formSchema = z.object({
   role: z.enum(['farmer', 'insurer', 'buyer'], {
     required_error: 'Vous devez sélectionner un rôle.',
   }),
-});
+  // Champs conditionnels pour l'éleveur
+  typeElevage: z.string().optional(),
+  nombreAnimaux: z.string().optional(), // Using string for easier form handling, will be number in DB
+  localisation: z.string().optional(),
+}).refine((data) => {
+    if (data.role === 'farmer') {
+      return !!data.typeElevage && !!data.nombreAnimaux && !!data.localisation;
+    }
+    return true;
+  }, {
+    message: "Veuillez remplir tous les champs spécifiques à l'agriculteur.",
+    path: ['typeElevage'], // You can specify a path to show error, or handle it globally
+  });
 
 export default function SignupPage() {
   const router = useRouter();
@@ -65,23 +77,39 @@ export default function SignupPage() {
       email: '',
       phone: '',
       password: '',
+      typeElevage: '',
+      nombreAnimaux: '',
+      localisation: '',
     },
   });
+
+  const role = form.watch('role');
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
-      // Store user information in Firestore
-      await setDoc(doc(db, "users", user.uid), {
+      // Prepare user data for Firestore
+      const userData: any = {
         uid: user.uid,
         name: values.name,
         email: values.email,
         phone: values.phone,
         role: values.role,
         createdAt: new Date(),
-      });
+      };
+
+      if (values.role === 'farmer') {
+        userData.typeElevage = values.typeElevage;
+        userData.nombreAnimaux = Number(values.nombreAnimaux) || 0;
+        userData.localisation = values.localisation;
+      }
+      
+      // TODO: Add specific fields for insurer and buyer later
+
+      // Store user information in Firestore
+      await setDoc(doc(db, "users", user.uid), userData);
 
       toast({
         title: 'Compte créé avec succès !',
@@ -103,7 +131,7 @@ export default function SignupPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md shadow-2xl">
+      <Card className="w-full max-w-lg shadow-2xl">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center">
             <Logo className="h-12 w-auto" />
@@ -116,19 +144,34 @@ export default function SignupPage() {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nom complet</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Jean Dupont" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Nom complet</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Jean Dupont" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="phone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Numéro de téléphone</FormLabel>
+                        <FormControl>
+                          <Input placeholder="+33 6 12 34 56 78" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               <FormField
                 control={form.control}
                 name="email"
@@ -137,19 +180,6 @@ export default function SignupPage() {
                     <FormLabel>Email</FormLabel>
                     <FormControl>
                       <Input placeholder="jean.dupont@example.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-               <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Numéro de téléphone</FormLabel>
-                    <FormControl>
-                      <Input placeholder="+33 6 12 34 56 78" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -190,6 +220,52 @@ export default function SignupPage() {
                   </FormItem>
                 )}
               />
+
+              {role === 'farmer' && (
+                <div className="space-y-4 border-t pt-4 mt-4 animate-in fade-in-50">
+                    <FormField
+                        control={form.control}
+                        name="typeElevage"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Type d'élevage</FormLabel>
+                            <FormControl>
+                            <Input placeholder="Bovins laitiers, Ovins, etc." {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <FormField
+                            control={form.control}
+                            name="nombreAnimaux"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Nombre d'animaux</FormLabel>
+                                <FormControl>
+                                <Input type="number" placeholder="ex: 150" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="localisation"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Localisation</FormLabel>
+                                <FormControl>
+                                <Input placeholder="Ville, Pays" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                    </div>
+                </div>
+              )}
               <Button type="submit" className="w-full !mt-6" disabled={form.formState.isSubmitting}>
                  {form.formState.isSubmitting ? 'Création du compte...' : 'Créer un compte'}
               </Button>

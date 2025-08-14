@@ -36,6 +36,10 @@ import {
   BarChart3,
   Home,
   Loader2,
+  Building,
+  Briefcase,
+  MapPin,
+  Hash,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import {
@@ -62,6 +66,10 @@ const profileFormSchema = z.object({
   email: z.string().email(),
   phone: z.string().min(10, { message: "Veuillez entrer un numéro de téléphone valide." }),
   role: z.string(),
+  // Farmer fields
+  typeElevage: z.string().optional(),
+  nombreAnimaux: z.string().optional(),
+  localisation: z.string().optional(),
 });
 
 export default function ProfilePage() {
@@ -78,6 +86,9 @@ export default function ProfilePage() {
       email: '',
       phone: '',
       role: '',
+      typeElevage: '',
+      nombreAnimaux: '',
+      localisation: '',
     },
   });
 
@@ -88,7 +99,10 @@ export default function ProfilePage() {
         const profile = await getUserProfile(user.uid);
         if (profile) {
           setUserProfile(profile);
-          form.reset(profile);
+          form.reset({
+            ...profile,
+            nombreAnimaux: profile.nombreAnimaux?.toString(),
+          });
         }
         setIsLoading(false);
       } else if (!loadingAuth) {
@@ -99,9 +113,20 @@ export default function ProfilePage() {
   }, [user, loadingAuth, form]);
 
   async function onSubmit(values: z.infer<typeof profileFormSchema>) {
-    if (!user) return;
+    if (!user || !userProfile) return;
     try {
-      await updateUserProfile(user.uid, { name: values.name, phone: values.phone });
+        const updateData: Partial<UserProfile> = {
+            name: values.name,
+            phone: values.phone,
+        };
+
+        if (userProfile.role === 'farmer') {
+            updateData.typeElevage = values.typeElevage;
+            updateData.nombreAnimaux = Number(values.nombreAnimaux) || 0;
+            updateData.localisation = values.localisation;
+        }
+
+      await updateUserProfile(user.uid, updateData);
       toast({
         title: 'Profil mis à jour',
         description: 'Vos informations ont été sauvegardées avec succès.',
@@ -117,6 +142,7 @@ export default function ProfilePage() {
   }
   
   const getInitials = (name: string) => {
+    if (!name) return '';
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
   }
 
@@ -338,8 +364,54 @@ export default function ProfilePage() {
                         )}
                       />
                     </div>
+                    {userProfile?.role === 'farmer' && (
+                        <div className="space-y-6 border-t pt-6">
+                             <h3 className="text-lg font-medium">Informations sur l'Exploitation</h3>
+                            <div className="grid gap-4 md:grid-cols-2">
+                               <FormField
+                                    control={form.control}
+                                    name="typeElevage"
+                                    render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="flex items-center"><Briefcase className="mr-2 h-4 w-4 text-muted-foreground"/>Type d'élevage</FormLabel>
+                                        <FormControl>
+                                        <Input placeholder="Bovins laitiers, Ovins, etc." {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name="nombreAnimaux"
+                                    render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="flex items-center"><Hash className="mr-2 h-4 w-4 text-muted-foreground"/>Nombre d'animaux</FormLabel>
+                                        <FormControl>
+                                        <Input type="number" placeholder="ex: 150" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                    )}
+                                />
+                                 <FormField
+                                    control={form.control}
+                                    name="localisation"
+                                    render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="flex items-center"><MapPin className="mr-2 h-4 w-4 text-muted-foreground"/>Localisation</FormLabel>
+                                        <FormControl>
+                                        <Input placeholder="Ville, Pays" {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                    )}
+                                />
+                            </div>
+                        </div>
+                    )}
                     <div>
-                        <Button type="submit" disabled={form.formState.isSubmitting}>
+                        <Button type="submit" disabled={form.formState.isSubmitting || !form.formState.isDirty}>
                           {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                           Mettre à jour le profil
                         </Button>
