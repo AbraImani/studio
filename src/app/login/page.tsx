@@ -46,7 +46,7 @@ export default function LoginPage() {
     // TODO: Implement JWT authentication
     console.log(values);
     // Redirect to dashboard on successful login
-    window.location.href = '/';
+    window.location.href = '/dashboard';
   }
 
   return (

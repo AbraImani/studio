@@ -33,6 +33,8 @@ import {
   Tractor,
   UploadCloud,
   User,
+  BarChart3,
+  Home,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
@@ -43,7 +45,7 @@ export default function UploadPage() {
       <div className="min-h-screen lg:grid lg:grid-cols-[auto_1fr]">
         <Sidebar className="hidden lg:flex lg:flex-col" collapsible="icon">
           <SidebarHeader>
-            <Link href="/" className="flex items-center gap-2">
+            <Link href="/dashboard" className="flex items-center gap-2">
               <Logo className="h-8 w-auto" />
               <span className="font-headline text-xl text-primary-foreground">
                 AgriSure AI
@@ -53,9 +55,9 @@ export default function UploadPage() {
           <SidebarContent className="p-2">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={pathname === '/'} tooltip="Dashboard">
-                  <Link href="/">
-                    <Tractor />
+                <SidebarMenuButton asChild isActive={pathname === '/dashboard'} tooltip="Dashboard">
+                  <Link href="/dashboard">
+                    <Home />
                     <span>Dashboard</span>
                   </Link>
                 </SidebarMenuButton>
@@ -73,6 +75,14 @@ export default function UploadPage() {
                    <Link href="/history">
                     <History />
                     <span>History</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+                 <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname === '/dashboard/statistics'} tooltip="Statistics">
+                   <Link href="/dashboard/statistics">
+                    <BarChart3 />
+                    <span>Statistics</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -97,12 +107,12 @@ export default function UploadPage() {
           <SidebarFooter className="p-2">
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarTrigger asChild>
-                  <SidebarMenuButton tooltip="Collapse menu">
-                    <PanelLeft />
-                    <span>Collapse menu</span>
-                  </SidebarMenuButton>
-                </SidebarTrigger>
+                <SidebarMenuButton asChild tooltip="Settings">
+                  <Link href="/dashboard/settings">
+                    <Settings />
+                    <span>Settings</span>
+                  </Link>
+                </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild tooltip="Logout">
@@ -112,6 +122,14 @@ export default function UploadPage() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarTrigger asChild>
+                  <SidebarMenuButton tooltip="Collapse menu">
+                    <PanelLeft />
+                    <span>Collapse menu</span>
+                  </SidebarMenuButton>
+                </SidebarTrigger>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarFooter>
         </Sidebar>
@@ -120,7 +138,7 @@ export default function UploadPage() {
           <header className="flex h-14 items-center gap-4 border-b bg-card px-4 sm:px-6">
             <SidebarTrigger className="lg:hidden" />
             <div className="flex-1">
-                <Link href="/" className="flex items-center gap-2 font-headline text-xl">
+                <Link href="/dashboard" className="flex items-center gap-2 font-headline text-xl">
                   <Logo className="h-8 w-auto" />
                   <span className="hidden sm:inline">AgriSure AI</span>
                 </Link>
@@ -146,13 +164,17 @@ export default function UploadPage() {
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>
-                  <User className="mr-2 h-4 w-4" />
-                  <span>Profile</span>
+                 <DropdownMenuItem asChild>
+                    <Link href="/dashboard/profile">
+                        <User className="mr-2 h-4 w-4" />
+                        <span>Profile</span>
+                    </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <Settings className="mr-2 h-4 w-4" />
-                  <span>Settings</span>
+                <DropdownMenuItem asChild>
+                    <Link href="/dashboard/settings">
+                        <Settings className="mr-2 h-4 w-4" />
+                        <span>Settings</span>
+                    </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
