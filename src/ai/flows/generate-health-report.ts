@@ -41,7 +41,7 @@ const generateHealthReportPrompt = ai.definePrompt({
   - Espèce/Type : {{{animalSpecies}}}
   - Zone géographique : {{{location}}}
   - Description de l'utilisateur : {{{description}}}
-  - Média : {{media url=mediaDataUri}}
+  - Média : {{media url=media.url contentType=media.contentType}}
   - Mémo vocal : {{#if audioDataUri}}{{media url=audioDataUri}}{{else}}Non fourni{{/if}}
 
   {{else}}
@@ -53,7 +53,7 @@ const generateHealthReportPrompt = ai.definePrompt({
   - Espèce/Type : {{{animalSpecies}}}
   - Zone géographique (pour le contexte climatique) : {{{location}}}
   - Description de l'utilisateur : {{{description}}}
-  - Média : {{media url=mediaDataUri}}
+  - Média : {{media url=media.url contentType=media.contentType}}
   - Mémo vocal : {{#if audioDataUri}}{{media url=audioDataUri}}{{else}}Non fourni{{/if}}
 
   Votre analyse doit inclure les points suivants :

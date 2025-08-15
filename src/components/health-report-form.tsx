@@ -174,7 +174,7 @@ export default function HealthReportForm() {
       title: 'Rapport généré',
       description: 'L\'analyse de santé de votre animal est terminée.',
     });
-    await saveReportToFirestore(result, baseInput.mediaDataUri);
+    await saveReportToFirestore(result, baseInput.media.url);
   };
 
 
@@ -201,12 +201,16 @@ export default function HealthReportForm() {
     setConversation([]);
 
     try {
+      const file = files[0];
       const reader = new FileReader();
-      reader.readAsDataURL(files[0]);
+      reader.readAsDataURL(file);
       reader.onload = async () => {
         const mediaDataUri = reader.result as string;
         const baseInput = {
-          mediaDataUri,
+          media: {
+            url: mediaDataUri,
+            contentType: file.type,
+          },
           animalSpecies: 'unknown',
           farmerId: user.uid,
           animalName: animalName,
@@ -236,7 +240,7 @@ export default function HealthReportForm() {
   };
 
    const handleFollowUp = async () => {
-    if (!followUpQuestion || !report || !user) return;
+    if (!followUpQuestion || !report || !user || files.length === 0) return;
 
     setIsAnswering(true);
     const userTurn: ConversationTurn = { role: 'user', content: followUpQuestion };
@@ -245,9 +249,13 @@ export default function HealthReportForm() {
     setFollowUpQuestion('');
 
     try {
-        const mediaDataUri = previewUrls.length > 0 ? previewUrls[0] : '';
+        const file = files[0];
+        const mediaDataUri = previewUrls[0];
         const baseInput: GenerateHealthReportInput = {
-            mediaDataUri,
+            media: {
+                url: mediaDataUri,
+                contentType: file.type
+            },
             animalSpecies: 'unknown',
             farmerId: user.uid,
             animalName: animalName,

@@ -17,8 +17,11 @@ export type ConversationTurn = z.infer<typeof ConversationTurnSchema>;
 
 
 export const GenerateHealthReportInputSchema = z.object({
-  mediaDataUri: z
-    .string()
+  media: z
+    .object({
+        url: z.string().url(),
+        contentType: z.string(),
+    })
     .describe(
       "A media file (photo, video, CSV, or PDF) as a data URI including a MIME type and Base64 encoding. Format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
