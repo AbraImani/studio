@@ -239,6 +239,15 @@ export default function HealthReportForm() {
     }
   };
 
+  const getFileAsDataUri = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => reject(error);
+    });
+  };
+
    const handleFollowUp = async () => {
     if (!followUpQuestion || !report || !user || files.length === 0) return;
 
@@ -250,7 +259,8 @@ export default function HealthReportForm() {
 
     try {
         const file = files[0];
-        const mediaDataUri = previewUrls[0];
+        const mediaDataUri = await getFileAsDataUri(file);
+
         const baseInput: GenerateHealthReportInput = {
             media: {
                 url: mediaDataUri,
