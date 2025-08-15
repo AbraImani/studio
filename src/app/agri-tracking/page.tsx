@@ -56,7 +56,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
@@ -104,7 +104,7 @@ export default function AgriTrackingPage() {
   const [price, setPrice] = useState('');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
-  const fetchTrackingData = async () => {
+  const fetchTrackingData = useCallback(async () => {
       if (user) {
         setLoadingData(true);
         const history = await getAnalysisHistory(user.uid);
@@ -132,11 +132,11 @@ export default function AgriTrackingPage() {
       } else if (!loadingAuth) {
         setLoadingData(false);
       }
-  };
+  }, [user, loadingAuth]);
 
   useEffect(() => {
     fetchTrackingData();
-  }, [user, loadingAuth]);
+  }, [fetchTrackingData]);
   
   const handleListForSale = async () => {
     if (!selectedItemId || !price) {

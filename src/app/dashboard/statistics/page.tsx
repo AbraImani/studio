@@ -58,7 +58,7 @@ import {
   YAxis,
   ResponsiveContainer
 } from 'recharts';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
@@ -82,57 +82,58 @@ export default function StatisticsPage() {
   const [chartData, setChartData] = useState<ChartData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchAndProcessData = async () => {
-      if(user) {
-        setLoading(true);
-        const history = await getAnalysisHistory(user.uid);
+  const fetchAndProcessData = useCallback(async () => {
+    if(user) {
+      setLoading(true);
+      const history = await getAnalysisHistory(user.uid);
 
-        // Process Bar Chart Data
-        const monthlyData: { [key: string]: { saines: number; modérées: number; critiques: number } } = {};
-        history.forEach(item => {
-          const month = format(new Date(item.date), 'MMM yyyy');
-          if (!monthlyData[month]) {
-            monthlyData[month] = { saines: 0, modérées: 0, critiques: 0 };
-          }
-          if(item.status === 'Léger') monthlyData[month].saines++;
-          if(item.status === 'Modéré') monthlyData[month].modérées++;
-          if(item.status === 'Critique') monthlyData[month].critiques++;
-        });
-
-        const barChartData = [];
-        for (let i = 5; i >= 0; i--) {
-          const d = subMonths(new Date(), i);
-          const monthName = format(d, 'MMM yyyy');
-          const monthLabel = format(d, 'MMM');
-          barChartData.push({
-            month: monthLabel,
-            ...(monthlyData[monthName] || { saines: 0, modérées: 0, critiques: 0 })
-          });
+      // Process Bar Chart Data
+      const monthlyData: { [key: string]: { saines: number; modérées: number; critiques: number } } = {};
+      history.forEach(item => {
+        const month = format(new Date(item.date), 'MMM yyyy');
+        if (!monthlyData[month]) {
+          monthlyData[month] = { saines: 0, modérées: 0, critiques: 0 };
         }
+        if(item.status === 'Léger') monthlyData[month].saines++;
+        if(item.status === 'Modéré') monthlyData[month].modérées++;
+        if(item.status === 'Critique') monthlyData[month].critiques++;
+      });
 
-        // Process Pie Chart Data
-        const pieData: { [key: string]: number } = { 'Léger': 0, 'Modéré': 0, 'Critique': 0 };
-        history.forEach(item => {
-          if (pieData[item.status] !== undefined) {
-            pieData[item.status]++;
-          }
+      const barChartData = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = subMonths(new Date(), i);
+        const monthName = format(d, 'MMM yyyy');
+        const monthLabel = format(d, 'MMM');
+        barChartData.push({
+          month: monthLabel,
+          ...(monthlyData[monthName] || { saines: 0, modérées: 0, critiques: 0 })
         });
-        
-        const pieChartData = Object.entries(pieData).map(([name, value]) => ({
-          name: name,
-          value,
-          fill: PIE_CHART_COLORS[name as keyof typeof PIE_CHART_COLORS]
-        })).filter(item => item.value > 0);
-        
-        setChartData({ barChartData, pieChartData });
-        setLoading(false);
-      } else if (!loadingAuth) {
-        setLoading(false);
       }
-    };
-    fetchAndProcessData();
+
+      // Process Pie Chart Data
+      const pieData: { [key: string]: number } = { 'Léger': 0, 'Modéré': 0, 'Critique': 0 };
+      history.forEach(item => {
+        if (pieData[item.status] !== undefined) {
+          pieData[item.status]++;
+        }
+      });
+      
+      const pieChartData = Object.entries(pieData).map(([name, value]) => ({
+        name: name,
+        value,
+        fill: PIE_CHART_COLORS[name as keyof typeof PIE_CHART_COLORS]
+      })).filter(item => item.value > 0);
+      
+      setChartData({ barChartData, pieChartData });
+      setLoading(false);
+    } else if (!loadingAuth) {
+      setLoading(false);
+    }
   }, [user, loadingAuth]);
+
+  useEffect(() => {
+    fetchAndProcessData();
+  }, [fetchAndProcessData]);
 
   return (
     <SidebarProvider>

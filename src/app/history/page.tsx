@@ -62,7 +62,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
 import { Badge } from '@/components/ui/badge';
 import { useAuthState } from 'react-firebase-hooks/auth';
@@ -89,25 +89,25 @@ export default function HistoryPage() {
   const [analysisHistory, setAnalysisHistory] = useState<AnalysisHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchHistory = async () => {
-      if (user) {
-        setLoading(true);
-        try {
-          const history = await getAnalysisHistory(user.uid);
-          setAnalysisHistory(history);
-        } catch (error) {
-          console.error("Failed to fetch history", error);
-        } finally {
-          setLoading(false);
-        }
-      } else if (!loadingAuth) {
+  const fetchHistory = useCallback(async () => {
+    if (user) {
+      setLoading(true);
+      try {
+        const history = await getAnalysisHistory(user.uid);
+        setAnalysisHistory(history);
+      } catch (error) {
+        console.error("Failed to fetch history", error);
+      } finally {
         setLoading(false);
       }
-    };
-
-    fetchHistory();
+    } else if (!loadingAuth) {
+      setLoading(false);
+    }
   }, [user, loadingAuth]);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
 
   const healthEvolutionData = useMemo(() => {
     const dataByAnimal: { [animal: string]: { date: string; severity: number }[] } = {};

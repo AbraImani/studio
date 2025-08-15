@@ -66,7 +66,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
@@ -95,63 +95,64 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchAnalyses = async () => {
-      if (user) {
-        setLoading(true);
-        try {
-          const history = await getAnalysisHistory(user.uid);
-          
-          // Latest analyses
-          setLatestAnalyses(history.slice(0, 3));
+  const fetchAnalyses = useCallback(async () => {
+    if (user) {
+      setLoading(true);
+      try {
+        const history = await getAnalysisHistory(user.uid);
+        
+        // Latest analyses
+        setLatestAnalyses(history.slice(0, 3));
 
-          // Calculate stats
-          const totalAnalyses = history.length;
-          const sains = history.filter(item => item.status === 'Léger').length;
-          const pourcentageSains = totalAnalyses > 0 ? Math.round((sains / totalAnalyses) * 100) : 0;
-          const alertesActives = history.filter(item => item.status === 'Critique').length;
+        // Calculate stats
+        const totalAnalyses = history.length;
+        const sains = history.filter(item => item.status === 'Léger').length;
+        const pourcentageSains = totalAnalyses > 0 ? Math.round((sains / totalAnalyses) * 100) : 0;
+        const alertesActives = history.filter(item => item.status === 'Critique').length;
 
-          // Process chart data
-          const monthlyData: { [key: string]: { Analyses: number; Saines: number; Malades: number } } = {};
-          
-          history.forEach(item => {
-            const month = format(new Date(item.date), 'MMM');
-            if (!monthlyData[month]) {
-              monthlyData[month] = { Analyses: 0, Saines: 0, Malades: 0 };
-            }
-            monthlyData[month].Analyses++;
-            if (item.status === 'Léger') {
-              monthlyData[month].Saines++;
-            } else {
-              monthlyData[month].Malades++;
-            }
-          });
-
-          // Create chart data for the last 6 months
-          const chartData = [];
-          for (let i = 5; i >= 0; i--) {
-            const d = subMonths(new Date(), i);
-            const monthName = format(d, 'MMM');
-            chartData.push({
-              name: monthName,
-              ... (monthlyData[monthName] || { Analyses: 0, Saines: 0, Malades: 0 })
-            });
+        // Process chart data
+        const monthlyData: { [key: string]: { Analyses: number; Saines: number; Malades: number } } = {};
+        
+        history.forEach(item => {
+          const month = format(new Date(item.date), 'MMM');
+          if (!monthlyData[month]) {
+            monthlyData[month] = { Analyses: 0, Saines: 0, Malades: 0 };
           }
-          
-          setStats({ totalAnalyses, sains, pourcentageSains, alertesActives, chartData });
+          monthlyData[month].Analyses++;
+          if (item.status === 'Léger') {
+            monthlyData[month].Saines++;
+          } else {
+            monthlyData[month].Malades++;
+          }
+        });
 
-        } catch (error) {
-          console.error("Failed to fetch latest analyses", error);
-        } finally {
-          setLoading(false);
+        // Create chart data for the last 6 months
+        const chartData = [];
+        for (let i = 5; i >= 0; i--) {
+          const d = subMonths(new Date(), i);
+          const monthName = format(d, 'MMM');
+          chartData.push({
+            name: monthName,
+            ... (monthlyData[monthName] || { Analyses: 0, Saines: 0, Malades: 0 })
+          });
         }
-      } else if (!loadingAuth) {
+        
+        setStats({ totalAnalyses, sains, pourcentageSains, alertesActives, chartData });
+
+      } catch (error) {
+        console.error("Failed to fetch latest analyses", error);
+      } finally {
         setLoading(false);
       }
-    };
-
-    fetchAnalyses();
+    } else if (!loadingAuth) {
+      setLoading(false);
+    }
   }, [user, loadingAuth]);
+
+
+  useEffect(() => {
+    fetchAnalyses();
+  }, [fetchAnalyses]);
 
 
   return (

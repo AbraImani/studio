@@ -50,7 +50,7 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth } from '@/lib/firebase';
 import { getAnalysisHistory, type AnalysisHistoryItem } from '@/services/historyService';
@@ -96,36 +96,37 @@ export default function InsurancePage() {
   const [highRiskAnimal, setHighRiskAnimal] = useState<AnalysisHistoryItem | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchInsuranceData = async () => {
-      if(user) {
-        setLoading(true);
-        const history = await getAnalysisHistory(user.uid);
-        
-        // Find claims (insuranceTriggered = true)
-        const triggeredClaims: Claim[] = history
-          .filter(item => item.insuranceTriggered)
-          .map((item, index) => ({
-            id: `CLM-00${index + 1}`,
-            animalId: item.animal,
-            date: item.date,
-            reason: `Diagnostic (${item.detectedRisks[0] || 'Critique'})`,
-            status: 'Approuvée', // Mock status
-            amount: '$150.00', // Mock amount
-          }));
-        setClaims(triggeredClaims);
+  const fetchInsuranceData = useCallback(async () => {
+    if(user) {
+      setLoading(true);
+      const history = await getAnalysisHistory(user.uid);
+      
+      // Find claims (insuranceTriggered = true)
+      const triggeredClaims: Claim[] = history
+        .filter(item => item.insuranceTriggered)
+        .map((item, index) => ({
+          id: `CLM-00${index + 1}`,
+          animalId: item.animal,
+          date: item.date,
+          reason: `Diagnostic (${item.detectedRisks[0] || 'Critique'})`,
+          status: 'Approuvée', // Mock status
+          amount: '$150.00', // Mock amount
+        }));
+      setClaims(triggeredClaims);
 
-        // Find the most recent high-risk animal that hasn't triggered insurance
-        const highRisk = history.find(item => item.status === 'Critique' && !item.insuranceTriggered);
-        setHighRiskAnimal(highRisk || null);
-        
-        setLoading(false);
-      } else if (!loadingAuth) {
-        setLoading(false);
-      }
-    };
-    fetchInsuranceData();
+      // Find the most recent high-risk animal that hasn't triggered insurance
+      const highRisk = history.find(item => item.status === 'Critique' && !item.insuranceTriggered);
+      setHighRiskAnimal(highRisk || null);
+      
+      setLoading(false);
+    } else if (!loadingAuth) {
+      setLoading(false);
+    }
   }, [user, loadingAuth]);
+
+  useEffect(() => {
+    fetchInsuranceData();
+  }, [fetchInsuranceData]);
 
   return (
     <SidebarProvider>
