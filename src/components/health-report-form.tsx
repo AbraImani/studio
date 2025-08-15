@@ -137,7 +137,7 @@ export default function HealthReportForm() {
         userId: user.uid,
         animal: animalName,
         date: new Date().toISOString().split('T')[0],
-        image: mediaUri,
+        image: mediaUri, // Note: For production, you'd upload to a service like Firebase Storage and save the URL.
         summary: reportData.summary,
         status: reportData.healthStatus,
         urgency: reportData.urgency,
@@ -151,9 +151,8 @@ export default function HealthReportForm() {
       });
       toast({
         title: "Rapport sauvegardé",
-        description: "Le rapport d'analyse a été sauvegardé dans l'historique.",
+        description: "Le rapport d'analyse a été sauvegardé dans votre historique.",
       });
-       setTimeout(() => router.push('/history'), 2000);
     } catch (e) {
       console.error("Error adding document: ", e);
        toast({
@@ -631,5 +630,3 @@ export default function HealthReportForm() {
     </div>
   );
 }
-
-    
