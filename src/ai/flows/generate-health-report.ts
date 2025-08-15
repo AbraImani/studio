@@ -83,5 +83,3 @@ const generateHealthReportFlow = ai.defineFlow(
     return output!;
   }
 );
-
-    

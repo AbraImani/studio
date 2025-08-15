@@ -46,5 +46,3 @@ export const GenerateHealthReportOutputSchema = z.object({
   insuranceTriggered: z.boolean().describe('Whether an insurance claim was automatically triggered.'),
 });
 export type GenerateHealthReportOutput = z.infer<typeof GenerateHealthReportOutputSchema>;
-
-    
