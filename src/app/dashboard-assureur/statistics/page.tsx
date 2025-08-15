@@ -207,7 +207,7 @@ export default function InsurerStatisticsPage() {
             </DropdownMenu>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95 space-y-8">
-            <div className="max-w-7xl mx-auto">
+            <div>
                 <Card>
                 <CardHeader>
                     <CardTitle>Statistiques du Portefeuille</CardTitle>
