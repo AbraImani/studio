@@ -241,7 +241,7 @@ export default function StatisticsPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src="https://placehold.co/100x100.png" alt="@farmer" data-ai-hint="farmer avatar"/>
+                    <AvatarImage src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=100&h=100&fit=crop" alt="@farmer" data-ai-hint="farmer avatar"/>
                     <AvatarFallback>F</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
@@ -273,7 +273,7 @@ export default function StatisticsPage() {
             </DropdownMenu>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
-             <div className="mx-auto max-w-7xl">
+             <div className="space-y-8">
                 <Card>
                 <CardHeader>
                     <CardTitle>Statistiques d'Analyse</CardTitle>

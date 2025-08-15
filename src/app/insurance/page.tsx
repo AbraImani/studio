@@ -266,7 +266,7 @@ export default function InsurancePage() {
             </DropdownMenu>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
-             <div className="space-y-8 max-w-7xl mx-auto">
+             <div className="space-y-8">
                 {loading ? (
                     <Card>
                         <CardHeader>

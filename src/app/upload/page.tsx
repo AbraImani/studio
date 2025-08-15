@@ -188,7 +188,7 @@ export default function UploadPage() {
             </DropdownMenu>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 bg-background/95">
-             <div className="mx-auto max-w-7xl">
+             <div className="space-y-8">
                 <HealthReportForm />
             </div>
           </main>
