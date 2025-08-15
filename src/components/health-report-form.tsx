@@ -137,7 +137,7 @@ export default function HealthReportForm() {
         userId: user.uid,
         animal: animalName,
         date: new Date().toISOString().split('T')[0],
-        image: mediaUri, // Note: For production, you'd upload to a service like Firebase Storage and save the URL.
+        image: mediaUri,
         summary: reportData.summary,
         status: reportData.healthStatus,
         urgency: reportData.urgency,
