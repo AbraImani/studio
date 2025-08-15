@@ -45,11 +45,14 @@ export async function getAnalysisHistory(userId: string): Promise<AnalysisHistor
     const historyList = historySnapshot.docs.map(doc => {
        const data = doc.data();
        
-       // Ensure date is a string. Firestore Timestamps need conversion.
-       let dateString = data.date;
-       if (data.createdAt instanceof Timestamp) {
+       // Correctly handle date conversion from Firestore Timestamp
+       let dateString = data.date; // Fallback to existing date field
+       if (data.createdAt && data.createdAt instanceof Timestamp) {
          dateString = data.createdAt.toDate().toISOString().split('T')[0];
+       } else if (data.date && typeof data.date.toDate === 'function') { // Handle older Timestamp format
+         dateString = data.date.toDate().toISOString().split('T')[0];
        }
+
 
        return {
          id: doc.id,
