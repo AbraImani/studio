@@ -2,7 +2,7 @@
 'use server';
 
 import { db, auth } from '@/lib/firebase';
-import { collection, getDocs, orderBy, query, limit, where } from 'firebase/firestore';
+import { collection, getDocs, orderBy, query, limit, where, Timestamp } from 'firebase/firestore';
 
 export interface AnalysisHistoryItem {
   id: string;
@@ -44,10 +44,17 @@ export async function getAnalysisHistory(userId: string): Promise<AnalysisHistor
     
     const historyList = historySnapshot.docs.map(doc => {
        const data = doc.data();
+       
+       // Ensure date is a string. Firestore Timestamps need conversion.
+       let dateString = data.date;
+       if (data.createdAt instanceof Timestamp) {
+         dateString = data.createdAt.toDate().toISOString().split('T')[0];
+       }
+
        return {
          id: doc.id,
          animalId: data.animalId || doc.id,
-         date: data.date,
+         date: dateString,
          animal: data.animal,
          image: data.image,
          summary: data.summary,
