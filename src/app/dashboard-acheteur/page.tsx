@@ -156,8 +156,8 @@ export default function AcheteurDashboardPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src="https://images.unsplash.com/photo-1599226502283-f4c0a521c65b?q=80&w=100&h=100&fit=crop" alt="Acheteur" data-ai-hint="buyer avatar" />
-                    <AvatarFallback>AC</AvatarFallback>
+                    <AvatarImage src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=100&h=100&fit=crop" alt="User avatar" data-ai-hint="user avatar" />
+                    <AvatarFallback>U</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
                 </Button>

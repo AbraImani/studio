@@ -175,8 +175,8 @@ export default function InsurerStatisticsPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src="https://images.unsplash.com/photo-1579621970588-a35d0e7ab952?q=80&w=100&h=100&fit=crop" alt="Assureur" data-ai-hint="insurance agent avatar"/>
-                    <AvatarFallback>AS</AvatarFallback>
+                    <AvatarImage src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=100&h=100&fit=crop" alt="User avatar" data-ai-hint="user avatar"/>
+                    <AvatarFallback>U</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
                 </Button>

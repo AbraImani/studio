@@ -261,7 +261,7 @@ export default function ProfilePage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src={user?.photoURL || `https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=100&h=100&fit=crop`} alt={userProfile?.name || ''} data-ai-hint="farmer avatar"/>
+                    <AvatarImage src={"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=100&h=100&fit=crop"} alt={userProfile?.name || ''} data-ai-hint="user avatar"/>
                     <AvatarFallback>{userProfile ? getInitials(userProfile.name) : 'U'}</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
@@ -304,7 +304,7 @@ export default function ProfilePage() {
               <CardContent className="space-y-6">
                  <div className="flex items-center gap-4">
                   <Avatar className="h-20 w-20">
-                    <AvatarImage src={user?.photoURL || "https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=100&h=100&fit=crop"} alt={userProfile?.name || ''} data-ai-hint="farmer avatar" />
+                    <AvatarImage src={"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=100&h=100&fit=crop"} alt={userProfile?.name || ''} data-ai-hint="user avatar" />
                     <AvatarFallback>{userProfile ? getInitials(userProfile.name) : 'U'}</AvatarFallback>
                   </Avatar>
                    <Button variant="outline" disabled>Changer la photo</Button>

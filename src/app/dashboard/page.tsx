@@ -261,8 +261,8 @@ export default function DashboardPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
                   <Avatar>
-                    <AvatarImage src="https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=100&h=100&fit=crop" alt="@farmer" data-ai-hint="farmer avatar" />
-                    <AvatarFallback>F</AvatarFallback>
+                    <AvatarImage src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=100&h=100&fit=crop" alt="User avatar" data-ai-hint="user avatar" />
+                    <AvatarFallback>U</AvatarFallback>
                   </Avatar>
                   <span className="sr-only">Toggle user menu</span>
                 </Button>

@@ -57,7 +57,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <Image
-                src="https://images.unsplash.com/photo-1560493676-04071c5f467b?q=80&w=600&h=400&fit=crop"
+                src="https://b843437.smushcdn.com/843437/wp-content/uploads/2022/08/Digital-Agriculture-in-Africa-696x453.jpg?lossy=2&strip=1&webp=1"
                 width="600"
                 height="400"
                 alt="Hero"
@@ -157,7 +157,7 @@ export default function LandingPage() {
                         </ul>
                     </div>
                      <Image
-                        src="https://images.unsplash.com/photo-1499529112087-7cb3b7226cd2?q=80&w=600&h=600&fit=crop"
+                        src="https://www.wearetech.africa/media/k2/items/cache/274fde33cc7cf90b2d75955405f34d4a_L.jpg"
                         width="600"
                         height="600"
                         alt="Feature"
